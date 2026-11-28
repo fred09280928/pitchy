@@ -433,8 +433,10 @@
 
     function checkAnswer(noteName) {
       if (answerLocked || !currentNote) return;
-      var correct = noteName === currentNote.n;
-      var btn = document.querySelector('#answer-buttons [data-note="' + noteName + '"]');
+      // 鋼琴鍵的 data-note 帶八度（C4），按鈕只有音名（C）；一律去掉八度再比對
+      var pressed = String(noteName || '').replace(/[0-9]/g, '');
+      var correct = pressed === currentNote.n;
+      var btn = document.querySelector('#answer-buttons [data-note="' + pressed + '"]');
       scoreTotal++;
 
       if (correct) {
@@ -456,8 +458,8 @@
         if (btn) btn.classList.add('incorrect');
         updateScoreDisplay();
         var wrongLabel = noteSystem === 'solfege'
-          ? {C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Ti'}[noteName]
-          : noteName;
+          ? ({C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Ti'}[pressed] || pressed)
+          : pressed;
         showFeedback('❌ ' + wrongLabel + ' is wrong. Try again.', false);
         setTimeout(function() {
           if (btn) btn.classList.remove('incorrect');
