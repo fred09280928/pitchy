@@ -218,7 +218,9 @@
       var osc1 = ctx.createOscillator(); osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, now);
       var osc2 = ctx.createOscillator(); osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 2, now);
       var osc3 = ctx.createOscillator(); osc3.type = 'sine'; osc3.frequency.setValueAtTime(freq * 3, now);
-      var osc4 = ctx.createOscillator(); osc4.type = 'sine'; osc4.frequency.setValueAtTime(freq + 1.5, now);
+      // 微失諧用比例（約 +6 cents），不要用固定 +1.5 Hz：
+      // 27.5 Hz 的 A0 加 1.5 Hz 等於 +94 cents，聽起來像走音
+      var osc4 = ctx.createOscillator(); osc4.type = 'sine'; osc4.frequency.setValueAtTime(freq * 1.0035, now);
 
       var g1 = ctx.createGain(); g1.gain.value = 1.0;
       var g2 = ctx.createGain(); g2.gain.value = 0.5;
@@ -234,7 +236,9 @@
       env.gain.linearRampToValueAtTime(0, now + 0.95 * d);
 
       var loud = ctx.createGain();
-      loud.gain.value = loudnessCompensation(freq);
+      // 分音總和 ≈2.05 × 包絡峰值 0.2 ≈ 0.41；乘上 2.2 後峰值約 0.9，不會削波
+      // （原本在低音區因等響補償取到 6.0，峰值 1.9 → 硬削波，聽起來破音）
+      loud.gain.value = Math.min(loudnessCompensation(freq), 2.2);
 
       osc1.connect(g1); g1.connect(env);
       osc2.connect(g2); g2.connect(env);
