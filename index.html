@@ -31,7 +31,7 @@
     <section id="staff" class="page">
       <h1 class="page-header">🎼 Sight Reading <a href="#home" style="float:right;font-size:0.9rem;color:var(--text-secondary);text-decoration:none;padding:4px 12px;background:var(--surface);border-radius:8px;">← Back</a></h1>
       <div class="staff-container" id="staff-controls" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
-      <button id="speaker-btn" style="font-size:1.5rem;padding:4px 12px;background:var(--surface);border-radius:8px;border:1px solid rgba(255,255,255,0.1);">🔊</button>
+      <button id="speaker-btn" title="Sound: Play → Play C4 → Mute" style="font-size:0.85rem;font-weight:600;padding:6px 12px;background:var(--surface);border-radius:8px;border:1px solid rgba(255,255,255,0.1);white-space:nowrap;">🔊 Play</button>
       <button id="replay-btn" style="font-size:1.2rem;padding:4px 10px;background:var(--surface);border-radius:8px;border:1px solid rgba(255,255,255,0.1);" title="Replay note">▶</button>
       <span style="color:var(--text-secondary);font-size:0.85rem;">View:</span>
       <button class="toggle-btn active" data-toggle="staff" style="padding:6px 14px;background:var(--accent);color:#fff;border-radius:8px;font-size:0.85rem;font-weight:600;">🎼 Staff</button>
@@ -163,6 +163,8 @@
     var showStaff = true;
     var showKeyboard = true;
     var soundEnabled = true;
+    var soundMode = 'play';          // 'play' | 'c4' | 'mute'
+    var c4Timer = null;
     var audioCtx = null;
     var currentNote = { name: 'C', octave: 4 };
     var prevNoteKey = '';
@@ -201,7 +203,7 @@
       return Math.min(Math.pow(10, db / 20), 6.0);
     }
 
-    function playNoteSound(noteName) {
+    function playNoteSound(noteName, dur) {
       if (!soundEnabled) return;
       var ctx = initAudio();
       if (playNoteSound._oscs) {
@@ -223,12 +225,13 @@
       var g3 = ctx.createGain(); g3.gain.value = 0.25;
       var g4 = ctx.createGain(); g4.gain.value = 0.3;
 
+      var d = (typeof dur === 'number' && dur > 0) ? dur : 1.0;   // 秒；C4 參考音用短的
       var env = ctx.createGain();
       env.gain.setValueAtTime(0, now);
       env.gain.linearRampToValueAtTime(0.2, now + 0.004);
-      env.gain.linearRampToValueAtTime(0.08, now + 0.12);
-      env.gain.linearRampToValueAtTime(0.012, now + 0.85);
-      env.gain.linearRampToValueAtTime(0, now + 0.95);
+      env.gain.linearRampToValueAtTime(0.08, now + 0.12 * d);
+      env.gain.linearRampToValueAtTime(0.012, now + 0.85 * d);
+      env.gain.linearRampToValueAtTime(0, now + 0.95 * d);
 
       var loud = ctx.createGain();
       loud.gain.value = loudnessCompensation(freq);
@@ -240,13 +243,28 @@
       env.connect(loud);
       loud.connect(ctx.destination);
 
-      osc1.start(now); osc1.stop(now + 1.0);
-      osc2.start(now); osc2.stop(now + 1.0);
-      osc3.start(now); osc3.stop(now + 1.0);
-      osc4.start(now); osc4.stop(now + 1.0);
+      osc1.start(now); osc1.stop(now + d);
+      osc2.start(now); osc2.stop(now + d);
+      osc3.start(now); osc3.stop(now + d);
+      osc4.start(now); osc4.stop(now + d);
 
       playNoteSound._oscs = [osc1, osc2, osc3, osc4];
       osc4.onended = function() { playNoteSound._oscs = null; };
+    }
+
+    // 依聲音模式播放：play = 直接播；c4 = 先播一次 C4 當參考，再播目標音
+    function playNoteWithMode(noteName) {
+      if (soundMode === 'mute' || !soundEnabled) return;
+      if (c4Timer) { clearTimeout(c4Timer); c4Timer = null; }
+      if (soundMode === 'c4') {
+        playNoteSound('C4', 0.55);
+        c4Timer = setTimeout(function() {
+          c4Timer = null;
+          playNoteSound(noteName);
+        }, 700);
+      } else {
+        playNoteSound(noteName);
+      }
     }
 
     function noteDistanceFromMiddleC(note) {
@@ -338,7 +356,7 @@
         }
         if (audioCtx) {
           if (audioCtx.state === 'suspended') audioCtx.resume();
-          try { playNoteSound(nn); } catch(e) {}
+          try { playNoteWithMode(nn); } catch(e) {}
         }
         staffDrawn = true;
         renderAnswerButtons();
@@ -387,7 +405,7 @@
 
       if (audioCtx) {
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        try { playNoteSound(nn); } catch(e) {}
+        try { playNoteWithMode(nn); } catch(e) {}
       }
 
       highlightPiano(currentNote);
@@ -461,6 +479,10 @@
           ? ({C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Ti'}[pressed] || pressed)
           : pressed;
         showFeedback('❌ ' + wrongLabel + ' is wrong. Try again.', false);
+        // 答錯：聲音開著就再播一次（C4 模式會先播 C4）
+        if (soundEnabled) {
+          try { initAudio(); playNoteWithMode(currentNote.n + currentNote.o); } catch(e) {}
+        }
         setTimeout(function() {
           if (btn) btn.classList.remove('incorrect');
         }, 500);
@@ -472,6 +494,17 @@
       if (btn) { checkAnswer(btn.getAttribute('data-note')); return; }
       var key = e.target.closest('#piano-keys [data-note]');
       if (key) { checkAnswer(key.getAttribute('data-note')); return; }
+    });
+
+    // 空白鍵＝重播當前音符（編輯框有焦點時不攔）
+    document.addEventListener('keydown', function(e) {
+      var staffPage = document.getElementById('staff');
+      if (!staffPage || !staffPage.classList.contains('active')) return;
+      if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        if (currentNote) { initAudio(); playNoteWithMode(currentNote.n + currentNote.o); }
+      }
     });
 
     document.addEventListener('keydown', function(e) {
@@ -494,7 +527,7 @@
       if (ctx.state === 'suspended') {
         ctx.resume().then(function() {
           audioWoken = true;
-          if (currentNote) playNoteSound(currentNote.n + currentNote.o);
+          if (currentNote) playNoteWithMode(currentNote.n + currentNote.o);
         });
       } else {
         audioWoken = true;
@@ -507,9 +540,14 @@
     document.addEventListener('DOMContentLoaded', function() {
       var speakerBtn = document.getElementById('speaker-btn');
       if (speakerBtn) {
+        var soundLabel = function() {
+          return soundMode === 'play' ? '🔊 Play' : soundMode === 'c4' ? '🔊 C4 → Note' : '🔇 Mute';
+        };
+        speakerBtn.textContent = soundLabel();
         speakerBtn.addEventListener('click', function() {
-          soundEnabled = !soundEnabled;
-          speakerBtn.textContent = soundEnabled ? '🔊' : '🔇';
+          soundMode = soundMode === 'play' ? 'c4' : soundMode === 'c4' ? 'mute' : 'play';
+          soundEnabled = soundMode !== 'mute';
+          speakerBtn.textContent = soundLabel();
           if (soundEnabled) initAudio();
         });
       }
@@ -517,7 +555,7 @@
       if (replayBtn) {
         replayBtn.addEventListener('click', function() {
           initAudio();
-          if (currentNote) playNoteSound(currentNote.n + currentNote.o);
+          if (currentNote) playNoteWithMode(currentNote.n + currentNote.o);
         });
       }
       document.querySelectorAll('.clef-btn').forEach(function(btn) {
