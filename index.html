@@ -449,10 +449,17 @@
       }, 2000);
     }
 
-    function checkAnswer(noteName) {
+    function checkAnswer(noteName, opts) {
       if (answerLocked || !currentNote) return;
+      var fromPiano = !!(opts && opts.fromPiano);
       // 鋼琴鍵的 data-note 帶八度（C4），按鈕只有音名（C）；一律去掉八度再比對
       var pressed = String(noteName || '').replace(/[0-9]/g, '');
+      // 用琴鍵作答時，讓那個鍵立刻發出自己的音（不管對錯，像真的鋼琴）。
+      // 這裡刻意不套 C4 參考音：C4 是用來「給題目一個基準」，而按鍵要的是即時回饋，
+      // 而且 C4→目標音要 0.7 秒，會被答對後 600 ms 的自動換題打斷。
+      if (fromPiano && soundEnabled) {
+        try { initAudio(); playNoteSound(noteName); } catch(e) {}
+      }
       var correct = pressed === currentNote.n;
       var btn = document.querySelector('#answer-buttons [data-note="' + pressed + '"]');
       scoreTotal++;
@@ -479,8 +486,8 @@
           ? ({C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Ti'}[pressed] || pressed)
           : pressed;
         showFeedback('❌ ' + wrongLabel + ' is wrong. Try again.', false);
-        // 答錯：聲音開著就再播一次（C4 模式會先播 C4）
-        if (soundEnabled) {
+        // 答錯：聲音開著就再播一次正確音（鋼琴鍵已響過自己那個音，不再疊加）
+        if (soundEnabled && !fromPiano) {
           try { initAudio(); playNoteWithMode(currentNote.n + currentNote.o); } catch(e) {}
         }
         setTimeout(function() {
@@ -493,7 +500,7 @@
       var btn = e.target.closest('#answer-buttons .note-btn');
       if (btn) { checkAnswer(btn.getAttribute('data-note')); return; }
       var key = e.target.closest('#piano-keys [data-note]');
-      if (key) { checkAnswer(key.getAttribute('data-note')); return; }
+      if (key) { checkAnswer(key.getAttribute('data-note'), {fromPiano: true}); return; }
     });
 
     // 空白鍵＝重播當前音符（編輯框有焦點時不攔）
