@@ -214,46 +214,58 @@
       var semi = SEMITONES[m[1]+(m[2]||'')];
       var freq = 440 * Math.pow(2, ((parseInt(m[3],10)+1)*12+semi - 69)/12);
       var now = ctx.currentTime;
+      var d = (typeof dur === 'number' && dur > 0) ? dur : 1.0;
 
-      var osc1 = ctx.createOscillator(); osc1.type = 'sine'; osc1.frequency.setValueAtTime(freq, now);
-      var osc2 = ctx.createOscillator(); osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 2, now);
-      var osc3 = ctx.createOscillator(); osc3.type = 'sine'; osc3.frequency.setValueAtTime(freq * 3, now);
-      // 微失諧用比例（約 +6 cents），不要用固定 +1.5 Hz：
-      // 27.5 Hz 的 A0 加 1.5 Hz 等於 +94 cents，聽起來像走音
-      var osc4 = ctx.createOscillator(); osc4.type = 'sine'; osc4.frequency.setValueAtTime(freq * 1.0035, now);
+      // 低音（< C2 = 65 Hz）重點：
+      // 筆電喇叭發不出 27.5 Hz，實測只剩 2、3 次泛音，聽起來會偏向 A1／E2（音準「怪」）。
+      // 這裡改成完整的 1–6 次諧波（全部嚴格整數倍），讓喇叭發得出的 4/5/6 次泛音
+      // 組成清楚的和聲列，大腦就能用「虛擬基頻」還原成 A0。
+      // 中高音維持原本的音色（三角波 + 6 cents 微失諧）。
+      var parts = (freq < 65)
+        ? [[1,1.00,'sine'],[2,0.55,'sine'],[3,0.35,'sine'],[4,0.25,'sine'],[5,0.18,'sine'],[6,0.14,'sine']]
+        : [[1,1.00,'sine'],[2,0.50,'triangle'],[3,0.25,'sine'],[1.0035,0.30,'sine']];
 
-      var g1 = ctx.createGain(); g1.gain.value = 1.0;
-      var g2 = ctx.createGain(); g2.gain.value = 0.5;
-      var g3 = ctx.createGain(); g3.gain.value = 0.25;
-      var g4 = ctx.createGain(); g4.gain.value = 0.3;
+      var sumG = parts.reduce(function(a, p) { return a + p[1]; }, 0);
 
-      var d = (typeof dur === 'number' && dur > 0) ? dur : 1.0;   // 秒；C4 參考音用短的
       var env = ctx.createGain();
       env.gain.setValueAtTime(0, now);
-      env.gain.linearRampToValueAtTime(0.2, now + 0.004);
-      env.gain.linearRampToValueAtTime(0.08, now + 0.12 * d);
-      env.gain.linearRampToValueAtTime(0.012, now + 0.85 * d);
-      env.gain.linearRampToValueAtTime(0, now + 0.95 * d);
+      if (freq < 65) {
+        // 低音要「撐住」：27.5 Hz 每個週期要 36 ms，太快衰減只剩 5 個週期，
+        // 大腦抓不到音高（聽起來像「噗」而不是 A0）。這裡改成延音較長的包絡。
+        env.gain.linearRampToValueAtTime(0.2,  now + 0.01);
+        env.gain.linearRampToValueAtTime(0.17, now + 0.20 * d);
+        env.gain.linearRampToValueAtTime(0.12, now + 0.70 * d);
+        env.gain.linearRampToValueAtTime(0,    now + 1.10 * d);
+      } else {
+        env.gain.linearRampToValueAtTime(0.2,  now + 0.004);
+        env.gain.linearRampToValueAtTime(0.08, now + 0.12 * d);
+        env.gain.linearRampToValueAtTime(0.012, now + 0.85 * d);
+        env.gain.linearRampToValueAtTime(0,    now + 0.95 * d);
+      }
 
       var loud = ctx.createGain();
-      // 分音總和 ≈2.05 × 包絡峰值 0.2 ≈ 0.41；乘上 2.2 後峰值約 0.9，不會削波
-      // （原本在低音區因等響補償取到 6.0，峰值 1.9 → 硬削波，聽起來破音）
-      loud.gain.value = Math.min(loudnessCompensation(freq), 2.2);
+      // 峰值預算：分音總和 × 包絡峰值 0.2，乘上 gain 不可超過 0.9（避免削波）
+      loud.gain.value = Math.min(loudnessCompensation(freq), 0.9 / (sumG * 0.2));
 
-      osc1.connect(g1); g1.connect(env);
-      osc2.connect(g2); g2.connect(env);
-      osc3.connect(g3); g3.connect(env);
-      osc4.connect(g4); g4.connect(env);
       env.connect(loud);
       loud.connect(ctx.destination);
 
-      osc1.start(now); osc1.stop(now + d);
-      osc2.start(now); osc2.stop(now + d);
-      osc3.start(now); osc3.stop(now + d);
-      osc4.start(now); osc4.stop(now + d);
+      // 低音的包絡比較長（1.10*d），振盪器要撐到包絡結束才停，否則尾端會被切出雜音
+      var stopAt = now + (freq < 65 ? 1.12 * d : d);
+      var oscs = [];
+      parts.forEach(function(p) {
+        var o = ctx.createOscillator();
+        o.type = p[2];
+        o.frequency.setValueAtTime(freq * p[0], now);
+        var g = ctx.createGain();
+        g.gain.value = p[1];
+        o.connect(g); g.connect(env);
+        o.start(now); o.stop(stopAt);
+        oscs.push(o);
+      });
 
-      playNoteSound._oscs = [osc1, osc2, osc3, osc4];
-      osc4.onended = function() { playNoteSound._oscs = null; };
+      playNoteSound._oscs = oscs;
+      oscs[oscs.length - 1].onended = function() { playNoteSound._oscs = null; };
     }
 
     // 依聲音模式播放：play = 直接播；c4 = 先播一次 C4 當參考，再播目標音
