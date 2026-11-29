@@ -102,6 +102,37 @@ button {
   color: var(--text-primary);
 }
 
+/* ── 左上角 Home 鈕（全站慣例：每個練習頁都要有）────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--space-lg);
+}
+.topbar .page-header {
+  margin-bottom: 0;
+}
+/* 注意：首頁的大卡片也用 .home-btn 這個 class，所以這裡一律限定在 .topbar 內 */
+.topbar .home-btn {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.2);
+  text-decoration: none;
+  font-size: 1rem;
+  line-height: 1;
+  transition: background 0.15s ease;
+}
+.topbar .home-btn:hover { background: var(--accent); }
+@media (max-width: 430px) {
+  .topbar .home-btn { width: 30px; height: 30px; font-size: 0.9rem; }
+}
+
 /* ── Bottom Navigation ─────────────────────────────────────────── */
 .bottom-nav {
   position: fixed;
