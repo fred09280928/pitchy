@@ -950,9 +950,13 @@
         data.push({n:'C',o:8,t:'white',w:wi++,midi:108});
         var WKW = 14, WKH = 100, BKW = 9, BKH = 62;
         var html = '<svg class="piano-svg" viewBox="0 0 ' + (52*WKW) + ' ' + WKH + '" preserveAspectRatio="xMidYMid meet">';
+        var c4x = null;
         data.forEach(function(k,i) {
-          if (k.t === 'white')
-            html += '<rect class="pk-white pk-og-'+k.o+'" x="'+(k.w*WKW)+'" y="0" width="'+WKW+'" height="'+WKH+'" data-note="'+k.n+k.o+'" rx="0.8"/>';
+          if (k.t === 'white') {
+            var isC4 = (k.n === 'C' && k.o === 4);
+            if (isC4) c4x = k.w * WKW;
+            html += '<rect class="pk-white pk-og-'+k.o+(isC4 ? ' pk-c4' : '')+'" x="'+(k.w*WKW)+'" y="0" width="'+WKW+'" height="'+WKH+'" data-note="'+k.n+k.o+'" rx="0.8"/>';
+          }
         });
         data.forEach(function(k,i) {
           if (k.t === 'black') {
@@ -963,6 +967,11 @@
             }
           }
         });
+        // C4 位置圓點：pointer-events:none，否則點到圓點不會觸發那個鍵的作答
+        if (c4x !== null) {
+          html += '<circle class="pk-c4-dot" cx="' + (c4x + WKW / 2) + '" cy="' + (WKH - 13) + '" r="4.4" '
+               + 'fill="#e74c3c" stroke="#fff" stroke-width="1.1" pointer-events="none"/>';
+        }
         html += '</svg>';
         root.innerHTML = html;
       })();

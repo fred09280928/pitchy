@@ -292,6 +292,13 @@ button {
   stroke-width: 0.5;
 }
 
+/* C4 基準鍵：淡紅底 + 紅框（Piano Key Trainer 的視覺錨點） */
+.pk-white.pk-c4 {
+  fill: #f6c3bf;
+  stroke: #e74c3c;
+  stroke-width: 1.4;
+}
+
 .pk-white.highlighted {
   fill: var(--accent);
 }
