@@ -849,52 +849,84 @@
       if (el) el.textContent = pkScoreT > 0 ? pkScoreC + '/' + pkScoreT : '';
     }
 
-    function pkCheckAnswer(noteName) {
+    // 點琴鍵後，等那個音「響完」才做下一步：答對換題，答錯再響一次題目音。
+    // 低音（<65 Hz）的包絡是 1.12 秒，其餘 1.0 秒；各留 50 ms 餘裕。
+    var pkTimer = null;
+    function pkClickDuration(fullName) {
+      var m = String(fullName || '').match(/^([A-G])([#b])?(\d)$/);
+      if (!m) return 1050;
+      var semi = SEMITONES[m[1] + (m[2] || '')];
+      var f = 440 * Math.pow(2, ((parseInt(m[3], 10) + 1) * 12 + semi - 69) / 12);
+      return f < 65 ? 1170 : 1050;
+    }
+
+    function pkCheckAnswer(noteName, opts) {
       if (pkLocked || !pkNote) return;
+      var fromPiano = !!(opts && opts.fromPiano);
+      var fullName = noteName;                    // 帶八度，用來發聲
       var nameOnly = noteName.match(/^([A-G][#b]?)/);
       if (nameOnly) noteName = nameOnly[1];
       var correct = noteName === pkNote.n;
       pkScoreT++;
+
+      if (pkTimer) { clearTimeout(pkTimer); pkTimer = null; }   // 新的作答，取消上一個待辦
+
+      // 點琴鍵先響「被點的那個鍵」（與 Sight Reading 一致，對錯都響）
+      if (fromPiano && pkSound) {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        try { playNoteSound(fullName); } catch(e) {}
+      }
 
       var msgEl = document.getElementById('pk-answer-msg');
       if (correct) {
         pkScoreC++; pkLocked = true;
         pkUpdateScore();
         if (msgEl) { msgEl.textContent = '✅ Correct, the note is ' + pkNote.n + '!'; msgEl.style.color = 'var(--success)'; }
-        // Replay correct note when sound is on
-        if (pkSound && audioCtx) {
+        // 琴鍵作答時那個鍵已經響過（答對＝題目音），不重播
+        if (!fromPiano && pkSound && audioCtx) {
           if (audioCtx.state === 'suspended') audioCtx.resume();
           try { playNoteSound(pkNote.n + pkNote.o); } catch(e) {}
         }
         var keyEl = document.querySelector('#pk-piano-keys [data-note="' + pkNote.n + pkNote.o + '"]');
         if (keyEl) keyEl.classList.add('correct');
-        setTimeout(function() {
+        pkTimer = setTimeout(function() {
+          pkTimer = null;
           if (keyEl) keyEl.classList.remove('correct');
           pkLocked = false; pkDrawn = false;
           if (msgEl) { msgEl.textContent = ''; msgEl.style.color = 'var(--text-secondary)'; }
           pkDrawStaff();
-        }, 800);
+        }, fromPiano ? pkClickDuration(fullName) : 800);
       } else {
         pkUpdateScore();
         if (msgEl) { msgEl.textContent = '❌ ' + noteName + ' is wrong. Try again.'; msgEl.style.color = 'var(--error)'; }
-        // Replay the note on wrong answer when sound is on
-        if (pkSound && audioCtx) {
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          try { playNoteSound(pkNote.n + pkNote.o); } catch(e) {}
-        }
         var keyEl = document.querySelector('#pk-piano-keys [data-note="' + noteName + (pkNote ? pkNote.o : '') + '"]');
         if (keyEl) keyEl.classList.add('incorrect');
         setTimeout(function() {
           if (keyEl) keyEl.classList.remove('incorrect');
           if (msgEl) { msgEl.textContent = ''; msgEl.style.color = 'var(--text-secondary)'; }
         }, 600);
+        if (pkSound && audioCtx) {
+          if (fromPiano) {
+            // 等被點的鍵響完，再響一次題目音
+            pkTimer = setTimeout(function() {
+              pkTimer = null;
+              if (!pkSound || !audioCtx) return;
+              if (audioCtx.state === 'suspended') audioCtx.resume();
+              try { playNoteSound(pkNote.n + pkNote.o); } catch(e) {}
+            }, pkClickDuration(fullName));
+          } else {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            try { playNoteSound(pkNote.n + pkNote.o); } catch(e) {}
+          }
+        }
       }
     }
 
     // Piano key click for PK
     document.addEventListener('click', function(e) {
       var key = e.target.closest('#pk-piano-keys [data-note]');
-      if (key) { pkCheckAnswer(key.getAttribute('data-note')); }
+      if (key) { pkCheckAnswer(key.getAttribute('data-note'), {fromPiano: true}); }
     });
 
     // PK controls
