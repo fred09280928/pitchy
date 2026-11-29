@@ -530,6 +530,18 @@
       }
     });
 
+    // 空白鍵＝Piano Key Trainer 重播題目音（行為與 #pk-replay-btn 相同）
+    document.addEventListener('keydown', function(e) {
+      var pkPage = document.getElementById('pianokey');
+      if (!pkPage || !pkPage.classList.contains('active')) return;
+      if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        initAudio();
+        if (pkNote) playNoteSound(pkNote.n + pkNote.o);
+      }
+    });
+
     document.addEventListener('keydown', function(e) {
       var staffPage = document.getElementById('staff');
       if (!staffPage || !staffPage.classList.contains('active')) return;
