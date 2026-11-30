@@ -13,7 +13,11 @@
     --text-secondary: #a0a0b0;
     --accent: #4488ff;
     --paper: #fbfaf5;
-    --radius: 12px;
+    --grid: rgba(255,255,255,0.16);
+    --major: #ffd166;
+    --minor: #8fa6c4;
+    --radius: 10px;
+    --cols: 4;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -25,20 +29,10 @@
     padding: 20px 16px 40px;
   }
 
-  .topbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
-  }
-  .topbar h1 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-  }
+  .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .topbar h1 { font-size: 1.5rem; font-weight: 700; margin: 0; }
   .home-btn {
-    width: 34px; height: 34px;
-    flex: 0 0 auto;
+    width: 34px; height: 34px; flex: 0 0 auto;
     display: inline-flex; align-items: center; justify-content: center;
     border-radius: 50%;
     background: var(--surface);
@@ -48,94 +42,66 @@
   }
   .home-btn:hover { background: var(--accent); }
 
-  .sub {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-    margin: 0 0 18px 46px;
-  }
+  .sub { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 16px 46px; }
 
-  .board-wrap {
-    overflow-x: auto;
-    padding-bottom: 8px;
-    -webkit-overflow-scrolling: touch;
-  }
+  .board-wrap { overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
   .board {
     display: grid;
-    grid-template-columns: repeat(8, minmax(132px, 1fr));
-    gap: 10px;
-    min-width: 1080px;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 12px;
   }
 
+  /* one table column = one key pair: n-th sharp key on top, n-th flat key below */
   .col {
     background: var(--card-bg);
+    border: 1px solid var(--grid);
     border-radius: var(--radius);
-    padding: 10px 8px 8px;
+    padding: 10px 10px 8px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
 
-  .keyname {
+  .keys {
     display: flex;
     align-items: baseline;
-    gap: 6px;
-    font-weight: 700;
-    font-size: 1.05rem;
-    color: var(--text-primary);
-  }
-  .keyname.flat { color: #9ecbff; }
-  .keyname.sharp { color: #ffd166; }
-  .count {
-    font-weight: 500;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-  }
-
-  .stack { display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto; }
-
-  .staff-row {
-    flex: 0 0 auto;              /* without this the flex column squeezes rows shorter than their staff */
-    display: grid;
-    grid-template-columns: 13px 1fr;
-    align-items: center;
-    gap: 4px;
-    min-height: 70px;            /* ABCJS boxes differ per clef (the treble glyph is taller); one height keeps the cards aligned */
-    background: var(--paper);
-    border-radius: 6px;
-    padding: 2px 3px 2px 2px;
-  }
-  .tag {
-    font-size: 9px;
+    justify-content: center;
+    gap: 10px;
     line-height: 1;
-    color: #6b6b6b;
-    text-align: center;
-    letter-spacing: 0.02em;
   }
-  .staff-row svg { display: block; }
+  .keys .major { font-size: 1.7rem; font-weight: 700; color: var(--major); }
+  .keys .minor { font-size: 1.1rem; font-weight: 500; color: var(--minor); }
 
-  .divider {
-    height: 1px;
-    background: rgba(255,255,255,0.08);
-    margin: 2px 0;
+  .staffs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    flex: 0 0 auto;
   }
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper);
+    border: 1px solid #cfc9ba;
+    border-radius: 5px;
+    padding: 3px 2px;
+    min-width: 0;
+    height: 80px;               /* key signatures that need more room widen the staff, so a fixed
+                                   height keeps every card in the table identical */
+  }
+  /* every cell is the same width, so every staff is drawn at the same scale */
+  .cell svg { display: block; width: 100%; height: auto; max-height: 100%; }
 
-  .hint {
-    display: none;
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    margin: 0 0 8px 2px;
-  }
-  @media (max-width: 1100px) {
-    .hint { display: block; }
-  }
+  .sep { height: 1px; background: var(--grid); margin: 2px 0; }
 
-  footer {
-    margin-top: 22px;
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
-  footer code { color: #ffd166; }
+  footer { margin-top: 20px; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.55; }
+  footer .m { color: var(--major); }
+  footer .n { color: var(--minor); }
+
+  @media (max-width: 1180px) { :root { --cols: 3; } }
+  @media (max-width: 900px)  { :root { --cols: 2; } }
+  @media (max-width: 560px)  { :root { --cols: 1; } }
 
   @media (max-width: 430px) {
     .home-btn { width: 30px; height: 30px; font-size: 0.9rem; }
@@ -150,110 +116,126 @@
   <a class="home-btn" href="/" title="Back to the app menu" aria-label="Back to the app menu">🏠</a>
   <h1>Key Signatures</h1>
 </div>
-<p class="sub">15 major keys · treble / alto / bass · sharps accumulate left to right, flats right to left</p>
+<p class="sub">Major and relative minor · treble / alto / bass side by side · sharps accumulate, flats mirror them</p>
 
-<p class="hint">Swipe the table sideways to see all eight keys →</p>
 <div class="board-wrap">
   <div class="board" id="board"></div>
 </div>
 
 <footer>
-  Sharp order: <code>F C G D A E B</code> · Flat order: <code>B E A D G C F</code><br>
-  T = treble clef, A = alto clef, B = bass clef. Every cell shows the key signature only — no notes.
+  <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
+  Sharp order <strong>F C G D A E B</strong> · flat order <strong>B E A D G C F</strong>.
+  In each column the upper row of staves is the sharp key and the lower row the flat key with the same count.
 </footer>
 
 <script src="abcjs-basic-min.js"></script>
 <script>
-  // 8 columns: the n-th sharp key pairs with the n-th flat key (C is shared by both ends).
-  var SHARP = [['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F#',6],['C#',7]];
-  var FLAT  = [['C',0],['F',1],['Bb',2],['Eb',3],['Ab',4],['Db',5],['Gb',6],['Cb',7]];
-  var CLEFS = [['treble','T','Treble clef'],['alto','A','Alto clef'],['bass','B','Bass clef']];
+  // [major key, relative minor]; column n pairs the n-th sharp key with the n-th flat key.
+  var SHARP = [['C','Am'],['G','Em'],['D','Bm'],['A','F#m'],['E','C#m'],['B','G#m'],['F#','D#m'],['C#','A#m']];
+  var FLAT  = [['C','Am'],['F','Dm'],['Bb','Gm'],['Eb','Cm'],['Ab','Fm'],['Db','Bbm'],['Gb','Ebm'],['Cb','Abm']];
+  var CLEFS = ['treble', 'alto', 'bass'];
 
-  // ABCJS writes fixed width/height attributes and no viewBox. Adding a viewBox lets the
-  // browser scale the staff if the card ever gets narrower than the drawing.
-  // (The staff line spacing is identical in every clef, so the staves already match in size;
-  // only the natural box differs, because the treble glyph is taller — the rows carry a
-  // min-height for that, not a crop.)
-  function fitSvg(host) {
-    var svg = host.querySelector('svg');
-    if (!svg) return;
+  function pretty(name) { return name.replace('#', '♯').replace('b', '♭'); }
+
+  // No notes at all: an invisible 4-beat spacer draws the staff and its key signature with nothing
+  // on it. (A barline body such as "|" adds a visible tick at the right end; an empty body draws
+  // nothing whatsoever.)
+  function abcFor(key, clef) {
+    return 'X:1\nM:none\nL:1/4\nK:' + key + '\nV:1 clef=' + clef + '\nx4';
+  }
+
+  // ABCJS sizes each staff from its content, and the treble clef reaches much further above/below
+  // the staff than alto/bass — so the natural boxes differ and the three staves end up at different
+  // heights inside identical cells. Cropping the viewBox to the five staff lines plus a constant
+  // margin gives every clef the same box, which lines all three staves up.
+  function cropToStaff(svg) {
     var w = parseFloat(svg.getAttribute('width'));
     var h = parseFloat(svg.getAttribute('height'));
     if (!w || !h) return;
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-    svg.style.transform = 'none';
-    svg.style.maxWidth = '100%';
-    svg.style.height = 'auto';
+
+    var boxes = [];
+    Array.prototype.forEach.call(svg.querySelectorAll('path'), function (p) {
+      try { boxes.push(p.getBBox()); } catch (e) { /* not laid out yet */ }
+    });
+    var maxW = boxes.reduce(function (m, b) { return Math.max(m, b.width); }, 0);
+    var top = null, bot = null;
+    boxes.forEach(function (b) {
+      if (b.width < maxW * 0.95 || b.height > 2) return;   // the five staff lines are the long thin paths
+      if (top === null || b.y < top) top = b.y;
+      if (bot === null || b.y + b.height > bot) bot = b.y + b.height;
+    });
+
+    var y0 = 0, vh = h;
+    if (top !== null && bot !== null && bot > top) {
+      var staffH = bot - top;
+      var pad = staffH * 0.6;
+      y0 = top - pad;
+      vh = staffH + 2 * pad;
+    }
+    svg.setAttribute('viewBox', '0 ' + y0.toFixed(2) + ' ' + w.toFixed(2) + ' ' + vh.toFixed(2));
+    // The viewport has to match the new viewBox; otherwise the svg keeps the old intrinsic size and
+    // crops the staff instead of showing all of it.
+    svg.setAttribute('width', w.toFixed(2));
+    svg.setAttribute('height', vh.toFixed(2));
   }
 
-  function abcFor(key, clef) {
-    // M:none keeps the time signature out of the picture; the key signature is drawn at the staff head.
-    return 'X:1\nM:none\nL:1/4\nK:' + key + '\nV:1 clef=' + clef + '\nz4|';
+  function makeStaff(key, clef) {
+    var cell = document.createElement('div');
+    cell.className = 'cell';
+    ABCJS.renderAbc(cell, abcFor(key, clef), {
+      staffwidth: 92,
+      scale: 1,
+      paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
+      foregroundColor: '#1b1b1b'
+    });
+    var svg = cell.querySelector('svg');
+    if (svg) svg.setAttribute('viewBox', '0 0 ' + svg.getAttribute('width') + ' ' + svg.getAttribute('height'));
+    // ABCJS pins the target element to the drawing's natural height (e.g. 38.56px for a bass staff)
+    // with overflow:hidden. Left in place, that inline height crops the cropped viewBox and makes
+    // the three cells different heights.
+    cell.style.removeProperty('height');
+    cell.style.removeProperty('overflow');
+    return cell;
   }
 
-  function staffRow(key, clef, tag, title) {
+  function makeKeys(pair) {
+    var d = document.createElement('div');
+    d.className = 'keys';
+    var maj = document.createElement('span');
+    maj.className = 'major';
+    maj.textContent = pretty(pair[0]);
+    var min = document.createElement('span');
+    min.className = 'minor';
+    min.textContent = pretty(pair[1]);
+    d.appendChild(maj);
+    d.appendChild(min);
+    return d;
+  }
+
+  function makeRow(pair) {
     var row = document.createElement('div');
-    row.className = 'staff-row';
-    row.title = title + ' — ' + key + ' major';
-    var t = document.createElement('span');
-    t.className = 'tag';
-    t.textContent = tag;
-    var host = document.createElement('div');
-    row.appendChild(t);
-    row.appendChild(host);
-    return { row: row, host: host };
+    row.className = 'staffs';
+    CLEFS.forEach(function (clef) { row.appendChild(makeStaff(pair[0], clef)); });
+    return row;
   }
 
   var board = document.getElementById('board');
 
   for (var i = 0; i < 8; i++) {
-    var sk = SHARP[i], fk = FLAT[i];
-
     var col = document.createElement('div');
     col.className = 'col';
-    // Attach the column before rendering: getBBox() returns zeros for an svg that is not in the
-    // document yet, and fitSvg() needs real geometry to crop the staff band.
-    board.appendChild(col);
+    board.appendChild(col);                 // attach before rendering so the svg has real layout
 
-    var head = document.createElement('div');
-    head.className = 'keyname sharp';
-    head.innerHTML = sk[0].replace('#', '♯') + ' <span class="count">' + (sk[1] ? sk[1] + '♯' : '0') + '</span>';
-    col.appendChild(head);
-
-    var sharpStack = document.createElement('div');
-    sharpStack.className = 'stack';
-    col.appendChild(sharpStack);
-
-    col.appendChild(Object.assign(document.createElement('div'), { className: 'divider' }));
-
-    var flatStack = document.createElement('div');
-    flatStack.className = 'stack';
-    col.appendChild(flatStack);
-
-    var foot = document.createElement('div');
-    foot.className = 'keyname flat';
-    foot.innerHTML = fk[0].replace('b', '♭') + ' <span class="count">' + (fk[1] ? fk[1] + '♭' : '0') + '</span>';
-    col.appendChild(foot);
-
-    CLEFS.forEach(function (c) {
-      var s = staffRow(sk[0], c[0], c[1], c[2]);
-      sharpStack.appendChild(s.row);
-      ABCJS.renderAbc(s.host, abcFor(sk[0], c[0]), {
-        staffwidth: 108, scale: 1,
-        paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0
-      });
-      fitSvg(s.host);
-
-      var f = staffRow(fk[0], c[0], c[1], c[2]);
-      flatStack.appendChild(f.row);
-      ABCJS.renderAbc(f.host, abcFor(fk[0], c[0]), {
-        staffwidth: 108, scale: 1,
-        paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0
-      });
-      fitSvg(f.host);
-    });
-
+    col.appendChild(makeKeys(SHARP[i]));    // sharp key: name above its staffs
+    col.appendChild(makeRow(SHARP[i]));
+    col.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
+    col.appendChild(makeRow(FLAT[i]));
+    col.appendChild(makeKeys(FLAT[i]));     // flat key: name below its staffs
   }
+
+  // Crop after everything is in the document: getBBox() only reports real geometry for an svg that
+  // is already laid out, so this cannot happen while the cells are still detached.
+  Array.prototype.forEach.call(document.querySelectorAll('#board .cell svg'), cropToStaff);
 </script>
 </body>
 </html>
