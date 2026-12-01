@@ -153,6 +153,7 @@
     gap: 14px;
   }
   .bar-title {
+    width: 84px; flex: 0 0 auto;
     font-size: 1rem; font-weight: 700;
     letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--text-secondary);
@@ -194,27 +195,11 @@
     font-size: 0.82rem;
   }
 
-  .section-title {
-    margin: 22px 0 10px;
-    text-align: center;
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-  .section-title span {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--major);
-  }
-
   /* ---- chords ---- */
+  .chords-row { display: flex; align-items: center; gap: 14px; padding: 0 11px; }   /* label lines up with SCALES */
   .chords {
+    flex: 1 1 auto;
+    min-width: 0;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 6px;
@@ -266,6 +251,7 @@
 
   @media (max-width: 560px) {
     .scales { grid-template-columns: 1fr; gap: 6px; }   /* one scale per line, label on top */
+    .chords-row { flex-direction: column; align-items: stretch; gap: 6px; }
     .bar-title { margin-bottom: 2px; }
     .speaker { width: 34px; height: 34px; font-size: 1rem; }
     .scale-name { font-size: 1.35rem; }
@@ -322,9 +308,10 @@
   Safari did not start the sound. Tap the speaker once more — the first tap only unlocks audio.
 </p>
 
-<h2 class="section-title">Chords <span id="chords-key">in C major</span></h2>
-
-<section class="chords" id="chords"></section>
+<section class="chords-row">
+  <span class="bar-title">Chords</span>
+  <div class="chords" id="chords"></div>
+</section>
 
 <footer>
   <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
@@ -647,7 +634,6 @@
   }
 
   function renderChords() {
-    document.getElementById('chords-key').textContent = 'in ' + pretty(state.major) + ' major';
     chordCards.forEach(function (entry) {
       entry.tones = chordTones(entry.def.iv);
       entry.midi = entry.tones.map(function (n) { return n.midi; });
@@ -665,7 +651,7 @@
 
     withRunningContext(function (ctx) {
       if (myGen !== audio.gen) return;
-      var gap = 0.30, arpDur = 0.55, hold = 5.0;
+      var gap = 0.30, arpDur = 0.55, hold = 2.5;
       var t = ctx.currentTime + 0.06;
 
       entry.midi.forEach(function (midi, i) {
