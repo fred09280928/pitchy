@@ -145,13 +145,28 @@
   .clef-btn:hover { border-color: var(--accent); }
   .clef-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+  /* One line: "SCALES" flush left, then speaker + key name above each staff. */
+  .scale-bar { position: relative; }
+  .bar-title {
+    position: absolute; left: 0; top: 0;
+    height: 46px;
+    display: flex; align-items: center;
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .scale-heads {
+    display: grid;
+    grid-template-columns: 1fr 1fr;   /* keeps the names centred over their staves */
+    gap: 10px;
+  }
   .scales {
     display: grid;
     grid-template-columns: 1fr 1fr;   /* major and minor side by side */
     gap: 10px;
   }
   .scale-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-  .scale-head { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .scale-head { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; }
   .speaker {
     width: 38px; height: 38px;
     padding: 0;
@@ -165,10 +180,9 @@
   }
   .speaker:hover { background: var(--accent); }
   .speaker.playing { background: var(--major); color: #1a1a2e; border-color: var(--major); }
-  .scale-name { font-size: 1.1rem; font-weight: 700; line-height: 1.15; }
-  .scale-name .maj { color: var(--major); }
-  .scale-name .min { color: var(--minor); }
-  .scale-name .word { display: block; font-size: 0.72rem; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; text-transform: uppercase; }
+  .scale-name { font-size: 1.75rem; font-weight: 700; line-height: 1; }
+  .scale-name.maj { color: var(--major); }
+  .scale-name.min { color: var(--minor); }
   .scale-staff {
     background: var(--paper);
     border: 1px solid #cfc9ba;
@@ -260,8 +274,10 @@
 
   @media (max-width: 560px) {
     .scales { grid-template-columns: 1fr; }   /* too narrow for two staves side by side */
+    .scale-heads { grid-template-columns: 1fr; }
+    .bar-title { position: static; height: auto; margin-bottom: 4px; }
     .speaker { width: 34px; height: 34px; font-size: 1rem; }
-    .scale-name { font-size: 1rem; }
+    .scale-name { font-size: 1.45rem; }
   }
   @media (max-width: 560px) {
     .clef-note { display: none; }
@@ -293,25 +309,24 @@
   <div class="board" id="board"></div>
 </div>
 
-<h2 class="section-title">Scales <span id="scales-key">C major · A minor</span></h2>
-
 <section class="player" id="player">
-  <div class="scales">
-    <div class="scale-col">
+  <div class="scale-bar">
+    <span class="bar-title">Scales</span>
+    <div class="scale-heads">
       <div class="scale-head">
-        <button class="speaker" id="spk-major" aria-label="Play the major scale" title="Play the major scale">🔊</button>
-        <div class="scale-name"><span class="maj" id="name-major">C</span><span class="word" id="word-major">Major · alto</span></div>
+        <button class="speaker" id="spk-major" aria-label="Play the C major scale" title="Play the major scale">🔊</button>
+        <span class="scale-name maj" id="name-major">C</span>
       </div>
-      <div class="scale-staff" id="staff-major"></div>
+      <div class="scale-head">
+        <button class="speaker" id="spk-minor" aria-label="Play the A minor scale" title="Play the minor scale">🔊</button>
+        <span class="scale-name min" id="name-minor">Am</span>
+      </div>
     </div>
+  </div>
 
-    <div class="scale-col">
-      <div class="scale-head">
-        <button class="speaker" id="spk-minor" aria-label="Play the minor scale" title="Play the minor scale">🔊</button>
-        <div class="scale-name"><span class="min" id="name-minor">Am</span><span class="word" id="word-minor">Minor · alto</span></div>
-      </div>
-      <div class="scale-staff" id="staff-minor"></div>
-    </div>
+  <div class="scales">
+    <div class="scale-col"><div class="scale-staff" id="staff-major"></div></div>
+    <div class="scale-col"><div class="scale-staff" id="staff-minor"></div></div>
   </div>
 </section>
 
@@ -537,11 +552,6 @@
   function renderPlayer() {
     document.getElementById('name-major').textContent = pretty(state.major);
     document.getElementById('name-minor').textContent = pretty(state.minor);
-    document.getElementById('word-major').textContent = 'Major · ' + state.clef;
-    document.getElementById('word-minor').textContent = 'Minor · ' + state.clef;
-    // "Am" already carries its own "m", so strip it before appending the word "minor".
-    document.getElementById('scales-key').textContent =
-      pretty(state.major) + ' major · ' + pretty(state.minor).replace(/m$/, '') + ' minor';
     scaleNotesMajor = renderScale('staff-major', state.major, tonicOf(state.major, state.clef), state.clef);
     scaleNotesMinor = renderScale('staff-minor', state.minor, tonicOf(state.minor, state.clef), state.clef);
     renderChords();
