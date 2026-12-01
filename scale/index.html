@@ -145,28 +145,19 @@
   .clef-btn:hover { border-color: var(--accent); }
   .clef-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-  /* One line: "SCALES" flush left, then speaker + key name above each staff. */
-  .scale-bar { position: relative; }
+  /* Everything on one line: "SCALES" | speaker + key name + staff | speaker + key name + staff */
+  .scales {
+    display: grid;
+    grid-template-columns: 84px 1fr 1fr;
+    align-items: center;
+    gap: 14px;
+  }
   .bar-title {
-    position: absolute; left: 0; top: 0;
-    height: 46px;
-    display: flex; align-items: center;
     font-size: 1rem; font-weight: 700;
     letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--text-secondary);
   }
-  .scale-heads {
-    display: grid;
-    grid-template-columns: 1fr 1fr;   /* keeps the names centred over their staves */
-    gap: 10px;
-  }
-  .scales {
-    display: grid;
-    grid-template-columns: 1fr 1fr;   /* major and minor side by side */
-    gap: 10px;
-  }
-  .scale-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-  .scale-head { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; }
+  .scale-col { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .speaker {
     width: 38px; height: 38px;
     padding: 0;
@@ -190,7 +181,8 @@
     padding: 2px 6px;
     min-width: 0;
   }
-  .scale-staff svg { display: block; width: auto; max-width: 100%; height: auto; }
+  .scale-staff { flex: 1 1 auto; min-width: 0; }
+  .scale-staff svg { display: block; width: 100%; max-width: 100%; height: auto; }
 
   .audio-hint {
     margin: 10px 0 0;
@@ -273,11 +265,10 @@
   @media (max-width: 520px)  { :root { --cols: 1; } }
 
   @media (max-width: 560px) {
-    .scales { grid-template-columns: 1fr; }   /* too narrow for two staves side by side */
-    .scale-heads { grid-template-columns: 1fr; }
-    .bar-title { position: static; height: auto; margin-bottom: 4px; }
+    .scales { grid-template-columns: 1fr; gap: 6px; }   /* one scale per line, label on top */
+    .bar-title { margin-bottom: 2px; }
     .speaker { width: 34px; height: 34px; font-size: 1rem; }
-    .scale-name { font-size: 1.45rem; }
+    .scale-name { font-size: 1.35rem; }
   }
   @media (max-width: 560px) {
     .clef-note { display: none; }
@@ -310,23 +301,20 @@
 </div>
 
 <section class="player" id="player">
-  <div class="scale-bar">
-    <span class="bar-title">Scales</span>
-    <div class="scale-heads">
-      <div class="scale-head">
-        <button class="speaker" id="spk-major" aria-label="Play the C major scale" title="Play the major scale">🔊</button>
-        <span class="scale-name maj" id="name-major">C</span>
-      </div>
-      <div class="scale-head">
-        <button class="speaker" id="spk-minor" aria-label="Play the A minor scale" title="Play the minor scale">🔊</button>
-        <span class="scale-name min" id="name-minor">Am</span>
-      </div>
-    </div>
-  </div>
-
   <div class="scales">
-    <div class="scale-col"><div class="scale-staff" id="staff-major"></div></div>
-    <div class="scale-col"><div class="scale-staff" id="staff-minor"></div></div>
+    <span class="bar-title">Scales</span>
+
+    <div class="scale-col">
+      <button class="speaker" id="spk-major" aria-label="Play the C major scale" title="Play the major scale">🔊</button>
+      <span class="scale-name maj" id="name-major">C</span>
+      <div class="scale-staff" id="staff-major"></div>
+    </div>
+
+    <div class="scale-col">
+      <button class="speaker" id="spk-minor" aria-label="Play the A minor scale" title="Play the minor scale">🔊</button>
+      <span class="scale-name min" id="name-minor">Am</span>
+      <div class="scale-staff" id="staff-minor"></div>
+    </div>
   </div>
 </section>
 
