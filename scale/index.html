@@ -63,14 +63,28 @@
     min-width: 0;
   }
 
+  /* clickable half of a column */
+  .pick {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 3px;
+    margin: -3px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .pick:hover { background: rgba(68,136,255,0.10); }
+  .pick.active { background: rgba(255,209,102,0.10); border-color: var(--major); }
+
   .keys {
     display: flex;
     align-items: baseline;
     justify-content: center;
-    gap: 10px;
+    gap: 6px;
     line-height: 1;
   }
-  .keys { gap: 6px; }
   .keys .major { font-size: 1.35rem; font-weight: 700; color: var(--major); }
   .keys .minor { font-size: 0.95rem; font-weight: 500; color: var(--minor); }
 
@@ -97,7 +111,51 @@
 
   .sep { height: 1px; background: var(--grid); margin: 2px 0; }
 
-  footer { margin-top: 20px; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.55; }
+  /* ---- scale player ---- */
+  .player {
+    margin-top: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--grid);
+    border-radius: var(--radius);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .scale-row {
+    display: grid;
+    grid-template-columns: 42px 96px 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .speaker {
+    width: 42px; height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .speaker:hover { background: var(--accent); }
+  .speaker.playing { background: var(--major); color: #1a1a2e; border-color: var(--major); }
+  .scale-name { font-size: 1.1rem; font-weight: 700; line-height: 1.15; }
+  .scale-name .maj { color: var(--major); }
+  .scale-name .min { color: var(--minor); }
+  .scale-name .word { display: block; font-size: 0.72rem; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.04em; text-transform: uppercase; }
+  .scale-staff {
+    background: var(--paper);
+    border: 1px solid #cfc9ba;
+    border-radius: 6px;
+    padding: 2px 6px;
+    min-width: 0;
+    justify-self: start;        /* the white card hugs the staff instead of stretching to the page */
+  }
+  .scale-staff svg { display: block; width: auto; max-width: 100%; height: auto; }
+
+  footer { margin-top: 18px; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.55; }
   footer .m { color: var(--major); }
   footer .n { color: var(--minor); }
 
@@ -106,6 +164,11 @@
   @media (max-width: 760px)  { :root { --cols: 2; } }
   @media (max-width: 520px)  { :root { --cols: 1; } }
 
+  @media (max-width: 560px) {
+    .scale-row { grid-template-columns: 36px 74px 1fr; gap: 7px; }
+    .speaker { width: 36px; height: 36px; font-size: 1rem; }
+    .scale-name { font-size: 1rem; }
+  }
   @media (max-width: 430px) {
     .home-btn { width: 30px; height: 30px; font-size: 0.9rem; }
     .sub { margin-left: 0; }
@@ -119,31 +182,61 @@
   <a class="home-btn" href="/" title="Back to the app menu" aria-label="Back to the app menu">🏠</a>
   <h1>Key Signatures</h1>
 </div>
-<p class="sub">Major and relative minor · treble / alto / bass side by side · sharps accumulate, flats mirror them</p>
+<p class="sub">Major and relative minor · treble / alto / bass side by side · click a key to hear its scales</p>
 
 <div class="board-wrap">
   <div class="board" id="board"></div>
 </div>
 
+<section class="player" id="player">
+  <div class="scale-row">
+    <button class="speaker" id="spk-major" aria-label="Play the major scale" title="Play the major scale">🔊</button>
+    <div class="scale-name"><span class="maj" id="name-major">C</span><span class="word">Major · alto</span></div>
+    <div class="scale-staff" id="staff-major"></div>
+  </div>
+  <div class="scale-row">
+    <button class="speaker" id="spk-minor" aria-label="Play the minor scale" title="Play the minor scale">🔊</button>
+    <div class="scale-name"><span class="min" id="name-minor">Am</span><span class="word">Minor · alto</span></div>
+    <div class="scale-staff" id="staff-minor"></div>
+  </div>
+</section>
+
 <footer>
   <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
   Sharp order <strong>F C G D A E B</strong> · flat order <strong>B E A D G C F</strong>.
-  In each column the upper row of staves is the sharp key and the lower row the flat key with the same count.
+  Click any key signature to load its major and minor scale into the two staves below (alto clef);
+  the speaker plays them up and back down.
 </footer>
 
 <script src="abcjs-basic-min.js"></script>
 <script>
-  // [major key, relative minor]; column n pairs the n-th sharp key with the n-th flat key.
-  var SHARP = [['C','Am'],['G','Em'],['D','Bm'],['A','F#m'],['E','C#m'],['B','G#m'],['F#','D#m'],['C#','A#m']];
-  var FLAT  = [['C','Am'],['F','Dm'],['Bb','Gm'],['Eb','Cm'],['Ab','Fm'],['Db','Bbm'],['Gb','Ebm'],['Cb','Abm']];
+  // [major key, relative minor, accidental count]; column n pairs the n-th sharp key with the n-th flat key.
+  var SHARP = [['C','Am',0],['G','Em',1],['D','Bm',2],['A','F#m',3],['E','C#m',4],['B','G#m',5],['F#','D#m',6],['C#','A#m',7]];
+  var FLAT  = [['C','Am',0],['F','Dm',1],['Bb','Gm',2],['Eb','Cm',3],['Ab','Fm',4],['Db','Bbm',5],['Gb','Ebm',6],['Cb','Abm',7]];
   var CLEFS = ['treble', 'alto', 'bass'];
 
+  // Where the one-octave scale is written. Tonic letters C/D/E sit in the C4 octave, F/G/A/B in the
+  // octave below — that keeps every scale within a step or two of the alto staff (middle line = C4)
+  // instead of pushing high keys three ledger lines above it. The relative minor lands a third lower,
+  // exactly as it does inside its major scale.
+  function tonicOf(keyName) {
+    var letter = keyName.charAt(0).toUpperCase();
+    return [letter, 'CDE'.indexOf(letter) >= 0 ? 4 : 3];
+  }
+
+  var SEMI = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  var SHARP_ORDER = 'FCGDAEB', FLAT_ORDER = 'BEADGCF';
+
+  var state = { major: 'C', minor: 'Am', count: 0, kind: 'sharp' };
+
   function pretty(name) { return name.replace('#', '♯').replace('b', '♭'); }
+
+  /* ---------- key signature table ---------- */
 
   // No notes at all: an invisible 4-beat spacer draws the staff and its key signature with nothing
   // on it. (A barline body such as "|" adds a visible tick at the right end; an empty body draws
   // nothing whatsoever.)
-  function abcFor(key, clef) {
+  function abcForKey(key, clef) {
     return 'X:1\nM:none\nL:1/4\nK:' + key + '\nV:1 clef=' + clef + '\nx4';
   }
 
@@ -185,7 +278,7 @@
   function makeStaff(key, clef) {
     var cell = document.createElement('div');
     cell.className = 'cell';
-    ABCJS.renderAbc(cell, abcFor(key, clef), {
+    ABCJS.renderAbc(cell, abcForKey(key, clef), {
       staffwidth: 92,
       scale: 1,
       paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
@@ -222,6 +315,23 @@
     return row;
   }
 
+  // sharp block = name above its staves, flat block = name below its staves (matches the original sketch)
+  function makeBlock(pair, kind) {
+    var block = document.createElement('div');
+    block.className = 'pick ' + kind;
+    block.dataset.major = pair[0];
+    block.dataset.count = pair[2];
+    if (kind === 'sharp') {
+      block.appendChild(makeKeys(pair));
+      block.appendChild(makeRow(pair));
+    } else {
+      block.appendChild(makeRow(pair));
+      block.appendChild(makeKeys(pair));
+    }
+    block.addEventListener('click', function () { select(pair, kind); });
+    return block;
+  }
+
   var board = document.getElementById('board');
 
   for (var i = 0; i < 8; i++) {
@@ -229,16 +339,175 @@
     col.className = 'col';
     board.appendChild(col);                 // attach before rendering so the svg has real layout
 
-    col.appendChild(makeKeys(SHARP[i]));    // sharp key: name above its staffs
-    col.appendChild(makeRow(SHARP[i]));
+    col.appendChild(makeBlock(SHARP[i], 'sharp'));
     col.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
-    col.appendChild(makeRow(FLAT[i]));
-    col.appendChild(makeKeys(FLAT[i]));     // flat key: name below its staffs
+    col.appendChild(makeBlock(FLAT[i], 'flat'));
   }
 
   // Crop after everything is in the document: getBBox() only reports real geometry for an svg that
   // is already laid out, so this cannot happen while the cells are still detached.
   Array.prototype.forEach.call(document.querySelectorAll('#board .cell svg'), cropToStaff);
+
+  /* ---------- scale player ---------- */
+
+  var LETTERS = 'CDEFGAB';
+
+  function accidentalOf(letter) {
+    if (!state.count) return 0;
+    var order = state.kind === 'sharp' ? SHARP_ORDER : FLAT_ORDER;
+    return order.slice(0, state.count).indexOf(letter) >= 0 ? (state.kind === 'sharp' ? 1 : -1) : 0;
+  }
+
+  // One octave, eight letter names starting on the tonic. The key signature supplies every accidental,
+  // so the ABC only needs the plain letters — the 7th degree of F# major (E#) comes from K:F# itself.
+  function scaleNotes(tonic) {
+    var L0 = LETTERS.indexOf(tonic[0]), out = [];
+    for (var i = 0; i <= 7; i++) {
+      var idx = (L0 + i) % 7;
+      out.push({ letter: LETTERS[idx], oct: tonic[1] + Math.floor((L0 + i) / 7) });
+    }
+    return out;
+  }
+
+  function abcNote(letter, oct) {
+    if (oct <= 4) return letter + new Array(5 - oct).join(',');   // C4 = "C", C3 = "C,"
+    if (oct === 5) return letter.toLowerCase();                   // C5 = "c"
+    return letter.toLowerCase() + new Array(oct - 4).join("'");   // C6 = "c'"
+  }
+
+  function midiOf(note) {
+    return 12 * (note.oct + 1) + SEMI[note.letter] + accidentalOf(note.letter);
+  }
+
+  function renderScale(hostId, keyName, tonic) {
+    var host = document.getElementById(hostId);
+    host.innerHTML = '';
+    var notes = scaleNotes(tonic);
+    var abcNotes = notes.map(function (n) { return abcNote(n.letter, n.oct); });
+    // M:none drops the time signature but keeps the two barlines that mark the two groups of four;
+    // %%stretchlast 1 pulls the staff out to the full staffwidth instead of leaving eight notes
+    // bunched at the left edge.
+    var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/4\nK:' + keyName + '\nV:1 clef=alto\n' +
+              abcNotes.slice(0, 4).join(' ') + ' | ' + abcNotes.slice(4).join(' ') + ' |';
+    ABCJS.renderAbc(host, abc, {
+      staffwidth: 720, scale: 1,
+      paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
+      foregroundColor: '#1b1b1b'
+    });
+    var svg = host.querySelector('svg');
+    if (svg) {
+      svg.setAttribute('viewBox', '0 0 ' + svg.getAttribute('width') + ' ' + svg.getAttribute('height'));
+    }
+    host.style.removeProperty('height');
+    host.style.removeProperty('overflow');
+    return notes;
+  }
+
+  var scaleNotesMajor = [], scaleNotesMinor = [];
+
+  function renderPlayer() {
+    document.getElementById('name-major').textContent = pretty(state.major);
+    document.getElementById('name-minor').textContent = pretty(state.minor);
+    scaleNotesMajor = renderScale('staff-major', state.major, tonicOf(state.major));
+    scaleNotesMinor = renderScale('staff-minor', state.minor, tonicOf(state.minor));
+  }
+
+  function highlight() {
+    Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (b) {
+      var on = b.dataset.major === state.major && Number(b.dataset.count) === Number(state.count);
+      b.classList.toggle('active', on);
+    });
+  }
+
+  function select(pair, kind) {
+    stopAudio();
+    state.major = pair[0];
+    state.minor = pair[1];
+    state.count = pair[2];
+    state.kind = kind;
+    renderPlayer();
+    highlight();
+  }
+
+  /* ---------- audio ---------- */
+
+  var audio = { ctx: null, nodes: [], timer: null };
+
+  function audioCtx() {
+    if (!audio.ctx) audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+    return audio.ctx;
+  }
+
+  function stopAudio() {
+    audio.nodes.forEach(function (o) { try { o.stop(); } catch (e) {} });
+    audio.nodes = [];
+    if (audio.timer) { clearTimeout(audio.timer); audio.timer = null; }
+    Array.prototype.forEach.call(document.querySelectorAll('.speaker.playing'), function (b) {
+      b.classList.remove('playing');
+      b.textContent = '🔊';
+    });
+  }
+
+  function playScale(notes, btn) {
+    if (btn.classList.contains('playing')) { stopAudio(); return; }
+    stopAudio();
+
+    var ctx = audioCtx();
+    var dur = 0.40, gap = 0.30;
+    // up the octave, then back down without repeating the top note
+    var seq = notes.map(midiOf).concat(notes.slice(0, -1).reverse().map(midiOf));
+    var t0 = ctx.currentTime + 0.05;
+
+    seq.forEach(function (midi, i) {
+      var f = 440 * Math.pow(2, (midi - 69) / 12);
+      var t = t0 + i * gap;
+
+      var osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      var harm = ctx.createOscillator();
+      harm.type = 'triangle';
+      harm.frequency.value = f * 2;
+      var harmGain = ctx.createGain();
+      harmGain.gain.value = 0.28;
+
+      var env = ctx.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.22, t + 0.012);
+      env.gain.setValueAtTime(0.22, t + dur * 0.45);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      osc.connect(env);
+      harm.connect(harmGain);
+      harmGain.connect(env);
+      env.connect(ctx.destination);
+
+      osc.start(t); harm.start(t);
+      osc.stop(t + dur + 0.02); harm.stop(t + dur + 0.02);
+      audio.nodes.push(osc, harm);
+    });
+
+    btn.classList.add('playing');
+    btn.textContent = '⏹';
+    audio.timer = setTimeout(function () {
+      audio.timer = null;
+      btn.classList.remove('playing');
+      btn.textContent = '🔊';
+      audio.nodes = [];
+    }, (seq.length * gap + dur) * 1000 + 80);
+  }
+
+  document.getElementById('spk-major').addEventListener('click', function () {
+    playScale(scaleNotesMajor, this);
+  });
+  document.getElementById('spk-minor').addEventListener('click', function () {
+    playScale(scaleNotesMinor, this);
+  });
+
+  /* ---------- start ---------- */
+
+  select(SHARP[0], 'sharp');    // C major / A minor by default
 </script>
 </body>
 </html>
