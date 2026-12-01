@@ -42,7 +42,7 @@
   }
   .home-btn:hover { background: var(--accent); }
 
-  .sub { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 16px 46px; }
+  .sub { color: var(--text-secondary); font-size: 0.9rem; margin: 0 auto 16px; max-width: 820px; text-align: center; }
 
   .board-wrap { padding-bottom: 8px; }
   .board {
@@ -124,9 +124,12 @@
   }
   .clef-bar {
     display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin: 0 0 12px;
+    flex-wrap: wrap;
     font-size: 0.75rem; color: var(--text-secondary);
     text-transform: uppercase; letter-spacing: 0.06em;
   }
+  .clef-note { text-transform: none; letter-spacing: 0; opacity: 0.75; }
   .clef-btn {
     padding: 5px 12px;
     border-radius: 999px;
@@ -185,6 +188,67 @@
     font-size: 0.82rem;
   }
 
+  .section-title {
+    margin: 22px 0 10px;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .section-title span {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--major);
+  }
+
+  /* ---- chords ---- */
+  .chords {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .chord-card {
+    background: var(--card-bg);
+    border: 1px solid var(--grid);
+    border-radius: 8px;
+    padding: 7px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+    text-align: center;
+  }
+  .c-cn { font-size: 0.68rem; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+  .c-en { font-size: 0.6rem; color: var(--text-secondary); line-height: 1.2; }
+  .c-sym { font-size: 0.95rem; font-weight: 700; color: var(--major); line-height: 1.1; white-space: nowrap; }
+  .c-staff {
+    background: var(--paper);
+    border: 1px solid #cfc9ba;
+    border-radius: 4px;
+    padding: 1px 2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-width: 100%;
+  }
+  .c-staff svg { display: block; width: auto; max-width: 100%; height: auto; }
+  .c-play {
+    width: 26px; height: 26px;
+    font-size: 0.72rem;
+  }
+
+  @media (max-width: 1300px) { .chords { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  @media (max-width: 860px)  { .chords { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 560px)  { .chords { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
   footer { margin-top: 18px; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.55; }
   footer .m { color: var(--major); }
   footer .n { color: var(--minor); }
@@ -199,9 +263,11 @@
     .speaker { width: 34px; height: 34px; font-size: 1rem; }
     .scale-name { font-size: 1rem; }
   }
+  @media (max-width: 560px) {
+    .clef-note { display: none; }
+  }
   @media (max-width: 430px) {
     .home-btn { width: 30px; height: 30px; font-size: 0.9rem; }
-    .sub { margin-left: 0; }
     .topbar h1 { font-size: 1.25rem; }
   }
 </style>
@@ -212,20 +278,24 @@
   <a class="home-btn" href="/" title="Back to the app menu" aria-label="Back to the app menu">🏠</a>
   <h1>Key Signatures</h1>
 </div>
-<p class="sub">Major and relative minor · treble / alto / bass side by side · click a key to hear its scales</p>
+
+<div class="clef-bar">
+  <span>Clef</span>
+  <button class="clef-btn" data-clef="treble">Treble</button>
+  <button class="clef-btn active" data-clef="alto">Alto</button>
+  <button class="clef-btn" data-clef="bass">Bass</button>
+  <span class="clef-note">applies to the scales and chords below</span>
+</div>
+
+<p class="sub">Click a key signature to load its scales and chords · the clef switch above drives every staff below</p>
 
 <div class="board-wrap">
   <div class="board" id="board"></div>
 </div>
 
-<section class="player" id="player">
-  <div class="clef-bar">
-    <span>Clef</span>
-    <button class="clef-btn" data-clef="treble">Treble</button>
-    <button class="clef-btn active" data-clef="alto">Alto</button>
-    <button class="clef-btn" data-clef="bass">Bass</button>
-  </div>
+<h2 class="section-title">Scales <span id="scales-key">C major · A minor</span></h2>
 
+<section class="player" id="player">
   <div class="scales">
     <div class="scale-col">
       <div class="scale-head">
@@ -248,6 +318,10 @@
 <p class="audio-hint" id="audio-hint" hidden>
   Safari did not start the sound. Tap the speaker once more — the first tap only unlocks audio.
 </p>
+
+<h2 class="section-title">Chords <span id="chords-key">in C major</span></h2>
+
+<section class="chords" id="chords"></section>
 
 <footer>
   <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
@@ -465,8 +539,156 @@
     document.getElementById('name-minor').textContent = pretty(state.minor);
     document.getElementById('word-major').textContent = 'Major · ' + state.clef;
     document.getElementById('word-minor').textContent = 'Minor · ' + state.clef;
+    // "Am" already carries its own "m", so strip it before appending the word "minor".
+    document.getElementById('scales-key').textContent =
+      pretty(state.major) + ' major · ' + pretty(state.minor).replace(/m$/, '') + ' minor';
     scaleNotesMajor = renderScale('staff-major', state.major, tonicOf(state.major, state.clef), state.clef);
     scaleNotesMinor = renderScale('staff-minor', state.minor, tonicOf(state.minor, state.clef), state.clef);
+    renderChords();
+  }
+
+  /* ---------- chords ---------- */
+
+  // The 12 chord qualities, in the order they are laid out across the page.
+  var CHORDS = [
+    { cn: '大三和弦',   en: 'Major',             sym: '',        iv: [0, 4, 7] },
+    { cn: '小三和弦',   en: 'Minor',             sym: 'm',       iv: [0, 3, 7] },
+    { cn: '減三和弦',   en: 'Diminished',        sym: 'dim',     iv: [0, 3, 6] },
+    { cn: '增三和弦',   en: 'Augmented',         sym: 'aug',     iv: [0, 4, 8] },
+    { cn: '屬七和弦',   en: 'Dominant 7',        sym: '7',       iv: [0, 4, 7, 10] },
+    { cn: '小七和弦',   en: 'Minor 7',           sym: 'm7',      iv: [0, 3, 7, 10] },
+    { cn: '大七和弦',   en: 'Major 7',           sym: 'maj7',    iv: [0, 4, 7, 11] },
+    { cn: '半減七和弦', en: 'Half-diminished 7', sym: 'm7♭5',    iv: [0, 3, 6, 10] },
+    { cn: '減七和弦',   en: 'Diminished 7',      sym: 'dim7',    iv: [0, 3, 6, 9] },
+    { cn: '小大七和弦', en: 'Minor-major 7',     sym: 'm(maj7)', iv: [0, 3, 7, 11] },
+    { cn: '增大七和弦', en: 'Augmented major 7', sym: 'maj7♯5',  iv: [0, 4, 8, 11] },
+    { cn: '增屬七和弦', en: 'Augmented 7',       sym: '7♯5',     iv: [0, 4, 8, 10] }
+  ];
+
+  var DEGREE_STEPS = { 3: [0, 2, 4], 4: [0, 2, 4, 6] };
+
+  // Spell the chord on the staff: each tone takes the next diatonic degree from the root (1-3-5-(7)),
+  // and its accidental is whatever makes that degree match the required interval *relative to the key
+  // signature* — so a chord in B-flat major does not re-flat the B that K:Bb already flats, while a
+  // diminished seventh still writes a true double flat (C°7 = C E♭ G♭ B𝄫).
+  function chordTones(iv) {
+    var root = tonicOf(state.major, state.clef);
+    var L0 = LETTERS.indexOf(root[0]);
+    var steps = DEGREE_STEPS[iv.length] || DEGREE_STEPS[3];
+    var rootSemi = SEMI[root[0]] + accidentalOf(root[0]);
+    var out = [];
+
+    for (var i = 0; i < iv.length; i++) {
+      var step = steps[i];
+      var letter = LETTERS[(L0 + step) % 7];
+      var oct = root[1] + Math.floor((L0 + step) / 7);
+      var target = ((rootSemi + iv[i]) % 12 + 12) % 12;
+      var base = ((SEMI[letter] + accidentalOf(letter)) % 12 + 12) % 12;
+      var diff = ((target - base) % 12 + 12) % 12;
+      if (diff > 6) diff -= 12;
+      out.push({
+        letter: letter, oct: oct, diff: diff,
+        midi: 12 * (oct + 1) + SEMI[letter] + accidentalOf(letter) + diff
+      });
+    }
+    return out;
+  }
+
+  function accPrefix(diff) {
+    if (diff === 1) return '^';
+    if (diff === 2) return '^^';
+    if (diff === -1) return '_';
+    if (diff === -2) return '__';
+    return '';
+  }
+
+  function renderChordStaff(host, keyName, tones, clef) {
+    host.innerHTML = '';
+    var inner = tones.map(function (n) { return accPrefix(n.diff) + abcNote(n.letter, n.oct); }).join('');
+    var abc = 'X:1\nM:none\nL:1/1\nK:' + keyName + '\nV:1 clef=' + clef + '\n[' + inner + '] |';
+    ABCJS.renderAbc(host, abc, {
+      staffwidth: 78, scale: 1,
+      paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
+      foregroundColor: '#1b1b1b'
+    });
+    var svg = host.querySelector('svg');
+    if (svg) svg.setAttribute('viewBox', '0 0 ' + svg.getAttribute('width') + ' ' + svg.getAttribute('height'));
+    host.style.removeProperty('height');
+    host.style.removeProperty('overflow');
+  }
+
+  var chordCards = [];
+
+  function buildChords() {
+    var host = document.getElementById('chords');
+    host.innerHTML = '';
+    chordCards = CHORDS.map(function (def) {
+      var card = document.createElement('div');
+      card.className = 'chord-card';
+
+      var cn = document.createElement('div'); cn.className = 'c-cn'; cn.textContent = def.cn;
+      var en = document.createElement('div'); en.className = 'c-en'; en.textContent = def.en;
+      var sym = document.createElement('div'); sym.className = 'c-sym';
+      var staff = document.createElement('div'); staff.className = 'c-staff';
+      var btn = document.createElement('button');
+      btn.className = 'speaker c-play';
+      btn.textContent = '🔊';
+      btn.setAttribute('aria-label', 'Play ' + def.en);
+
+      card.appendChild(cn);
+      card.appendChild(en);
+      card.appendChild(sym);
+      card.appendChild(staff);
+      card.appendChild(btn);
+      host.appendChild(card);
+
+      var entry = { def: def, sym: sym, staff: staff, btn: btn, tones: [], midi: [] };
+      btn.addEventListener('click', function () { playChord(entry); });
+      return entry;
+    });
+  }
+
+  function renderChords() {
+    document.getElementById('chords-key').textContent = 'in ' + pretty(state.major) + ' major';
+    chordCards.forEach(function (entry) {
+      entry.tones = chordTones(entry.def.iv);
+      entry.midi = entry.tones.map(function (n) { return n.midi; });
+      entry.sym.textContent = pretty(state.major) + entry.def.sym;
+      renderChordStaff(entry.staff, state.major, entry.tones, state.clef);
+    });
+  }
+
+  // Arpeggio from the lowest tone up, then the whole chord struck together and held five seconds.
+  function playChord(entry) {
+    var btn = entry.btn;
+    if (btn.classList.contains('playing')) { stopAudio(); return; }
+    stopAudio();
+    var myGen = audio.gen;
+
+    withRunningContext(function (ctx) {
+      if (myGen !== audio.gen) return;
+      var gap = 0.30, arpDur = 0.55, hold = 5.0;
+      var t = ctx.currentTime + 0.06;
+
+      entry.midi.forEach(function (midi, i) {
+        voice(ctx, midi, t + i * gap, arpDur, 0.16);
+      });
+
+      var tChord = t + entry.midi.length * gap + 0.20;
+      entry.midi.forEach(function (midi) {
+        voice(ctx, midi, tChord, hold, 0.10);
+      });
+
+      document.getElementById('audio-hint').hidden = true;
+      btn.classList.add('playing');
+      btn.textContent = '⏹';
+      audio.timer = setTimeout(function () {
+        audio.timer = null;
+        btn.classList.remove('playing');
+        btn.textContent = '🔊';
+        audio.nodes = [];
+      }, (tChord - t + hold) * 1000 + 220);
+    });
   }
 
   function markClef() {
@@ -499,6 +721,35 @@
   function audioCtx() {
     if (!audio.ctx) audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
     return audio.ctx;
+  }
+
+  // One synthesized note: sine fundamental plus a quiet triangle an octave up, short attack, sustain,
+  // then a decaying release. Shared by the scale player and the chord player.
+  function voice(ctx, midi, t, dur, level) {
+    var f = 440 * Math.pow(2, (midi - 69) / 12);
+    var osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    var harm = ctx.createOscillator();
+    harm.type = 'triangle';
+    harm.frequency.value = f * 2;
+    var harmGain = ctx.createGain();
+    harmGain.gain.value = 0.28;
+
+    var env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level, t + 0.012);
+    env.gain.setValueAtTime(level, Math.max(t + 0.03, t + dur - 0.45));
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    osc.connect(env);
+    harm.connect(harmGain);
+    harmGain.connect(env);
+    env.connect(ctx.destination);
+
+    osc.start(t); harm.start(t);
+    osc.stop(t + dur + 0.02); harm.stop(t + dur + 0.02);
+    audio.nodes.push(osc, harm);
   }
 
   // Safari (and iOS) can hand you a *suspended* AudioContext even inside a click handler, and notes
@@ -551,32 +802,7 @@
       var t0 = ctx.currentTime + 0.06;
 
       seq.forEach(function (midi, i) {
-        var f = 440 * Math.pow(2, (midi - 69) / 12);
-        var t = t0 + i * gap;
-
-        var osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = f;
-        var harm = ctx.createOscillator();
-        harm.type = 'triangle';
-        harm.frequency.value = f * 2;
-        var harmGain = ctx.createGain();
-        harmGain.gain.value = 0.28;
-
-        var env = ctx.createGain();
-        env.gain.setValueAtTime(0, t);
-        env.gain.linearRampToValueAtTime(0.22, t + 0.012);
-        env.gain.setValueAtTime(0.22, t + dur * 0.45);
-        env.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-        osc.connect(env);
-        harm.connect(harmGain);
-        harmGain.connect(env);
-        env.connect(ctx.destination);
-
-        osc.start(t); harm.start(t);
-        osc.stop(t + dur + 0.02); harm.stop(t + dur + 0.02);
-        audio.nodes.push(osc, harm);
+        voice(ctx, midi, t0 + i * gap, dur, 0.22);
       });
 
       document.getElementById('audio-hint').hidden = true;
@@ -630,6 +856,7 @@
 
   /* ---------- start ---------- */
 
+  buildChords();
   markClef();
   select(SHARP[0], 'sharp');    // C major / A minor by default
 </script>
