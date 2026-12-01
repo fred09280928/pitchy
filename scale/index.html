@@ -219,6 +219,7 @@
   }
   .c-cn { font-size: 0.68rem; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
   .c-en { font-size: 0.6rem; color: var(--text-secondary); line-height: 1.2; }
+  .c-symrow { display: flex; align-items: center; justify-content: center; gap: 4px; }
   .c-sym { font-size: 0.95rem; font-weight: 700; color: var(--major); line-height: 1.1; white-space: nowrap; }
   .c-staff {
     background: var(--paper);
@@ -232,8 +233,9 @@
   }
   .c-staff svg { display: block; width: auto; max-width: 100%; height: auto; }
   .c-play {
-    width: 26px; height: 26px;
-    font-size: 0.72rem;
+    width: 22px; height: 22px;
+    font-size: 0.6rem;
+    flex: 0 0 auto;
   }
 
   @media (max-width: 1300px) { .chords { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -613,18 +615,23 @@
 
       var cn = document.createElement('div'); cn.className = 'c-cn'; cn.textContent = def.cn;
       var en = document.createElement('div'); en.className = 'c-en'; en.textContent = def.en;
-      var sym = document.createElement('div'); sym.className = 'c-sym';
       var staff = document.createElement('div'); staff.className = 'c-staff';
       var btn = document.createElement('button');
       btn.className = 'speaker c-play';
       btn.textContent = '🔊';
       btn.setAttribute('aria-label', 'Play ' + def.en);
 
+      // Speaker sits in the same line as the chord symbol: "🔊 Cdim", not on a row of its own.
+      var symRow = document.createElement('div');
+      symRow.className = 'c-symrow';
+      var sym = document.createElement('span'); sym.className = 'c-sym';
+      symRow.appendChild(btn);
+      symRow.appendChild(sym);
+
       card.appendChild(cn);
       card.appendChild(en);
-      card.appendChild(sym);
+      card.appendChild(symRow);
       card.appendChild(staff);
-      card.appendChild(btn);
       host.appendChild(card);
 
       var entry = { def: def, sym: sym, staff: staff, btn: btn, tones: [], midi: [] };
