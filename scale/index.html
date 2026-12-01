@@ -176,6 +176,16 @@
   }
   .scale-staff svg { display: block; width: auto; max-width: 100%; height: auto; }
 
+  .audio-hint {
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,209,102,0.45);
+    background: rgba(255,209,102,0.10);
+    color: var(--major);
+    font-size: 0.82rem;
+  }
+
   footer { margin-top: 18px; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.55; }
   footer .m { color: var(--major); }
   footer .n { color: var(--minor); }
@@ -235,6 +245,10 @@
     </div>
   </div>
 </section>
+
+<p class="audio-hint" id="audio-hint" hidden>
+  Safari did not start the sound. Tap the speaker once more — the first tap only unlocks audio.
+</p>
 
 <footer>
   <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
@@ -481,15 +495,39 @@
 
   /* ---------- audio ---------- */
 
-  var audio = { ctx: null, nodes: [], timer: null };
+  var audio = { ctx: null, nodes: [], timer: null, gen: 0 };
 
   function audioCtx() {
     if (!audio.ctx) audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.ctx.state === 'suspended') audio.ctx.resume();
     return audio.ctx;
   }
 
+  // Safari (and iOS) can hand you a *suspended* AudioContext even inside a click handler, and notes
+  // scheduled on a suspended clock are dropped: the tab shows the audio indicator, nothing is heard.
+  // So plot the notes only once the context reports "running", re-reading currentTime at that moment.
+  function withRunningContext(fn) {
+    var ctx = audioCtx();
+    if (ctx.state === 'running') { fn(ctx); return; }
+    var p;
+    try { p = ctx.resume(); } catch (e) { p = null; }
+    var go = function () {
+      if (ctx.state === 'running') fn(ctx); else showAudioHint();
+    };
+    if (p && typeof p.then === 'function') {
+      p.then(go, showAudioHint);
+      setTimeout(function () { if (ctx.state === 'suspended') showAudioHint(); }, 700);
+    } else {
+      setTimeout(go, 60);
+    }
+  }
+
+  function showAudioHint() {
+    var hint = document.getElementById('audio-hint');
+    if (hint) hint.hidden = false;
+  }
+
   function stopAudio() {
+    audio.gen++;                       // invalidates any pending resume-then-play callback
     audio.nodes.forEach(function (o) { try { o.stop(); } catch (e) {} });
     audio.nodes = [];
     if (audio.timer) { clearTimeout(audio.timer); audio.timer = null; }
@@ -502,52 +540,77 @@
   function playScale(notes, btn) {
     if (btn.classList.contains('playing')) { stopAudio(); return; }
     stopAudio();
+    var myGen = audio.gen;
 
-    var ctx = audioCtx();
     var dur = 0.40, gap = 0.30;
     // Eight notes up, then eight down: the top note is played twice so the ascent and the descent are
     // both complete eight-note runs.
     var seq = notes.map(midiOf).concat(notes.slice().reverse().map(midiOf));
-    var t0 = ctx.currentTime + 0.05;
 
-    seq.forEach(function (midi, i) {
-      var f = 440 * Math.pow(2, (midi - 69) / 12);
-      var t = t0 + i * gap;
+    withRunningContext(function (ctx) {
+      if (myGen !== audio.gen) return;             // stopped while the context was starting
+      var t0 = ctx.currentTime + 0.06;
 
-      var osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = f;
-      var harm = ctx.createOscillator();
-      harm.type = 'triangle';
-      harm.frequency.value = f * 2;
-      var harmGain = ctx.createGain();
-      harmGain.gain.value = 0.28;
+      seq.forEach(function (midi, i) {
+        var f = 440 * Math.pow(2, (midi - 69) / 12);
+        var t = t0 + i * gap;
 
-      var env = ctx.createGain();
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(0.22, t + 0.012);
-      env.gain.setValueAtTime(0.22, t + dur * 0.45);
-      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        var osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        var harm = ctx.createOscillator();
+        harm.type = 'triangle';
+        harm.frequency.value = f * 2;
+        var harmGain = ctx.createGain();
+        harmGain.gain.value = 0.28;
 
-      osc.connect(env);
-      harm.connect(harmGain);
-      harmGain.connect(env);
-      env.connect(ctx.destination);
+        var env = ctx.createGain();
+        env.gain.setValueAtTime(0, t);
+        env.gain.linearRampToValueAtTime(0.22, t + 0.012);
+        env.gain.setValueAtTime(0.22, t + dur * 0.45);
+        env.gain.exponentialRampToValueAtTime(0.001, t + dur);
 
-      osc.start(t); harm.start(t);
-      osc.stop(t + dur + 0.02); harm.stop(t + dur + 0.02);
-      audio.nodes.push(osc, harm);
+        osc.connect(env);
+        harm.connect(harmGain);
+        harmGain.connect(env);
+        env.connect(ctx.destination);
+
+        osc.start(t); harm.start(t);
+        osc.stop(t + dur + 0.02); harm.stop(t + dur + 0.02);
+        audio.nodes.push(osc, harm);
+      });
+
+      document.getElementById('audio-hint').hidden = true;
+      btn.classList.add('playing');
+      btn.textContent = '⏹';
+      audio.timer = setTimeout(function () {
+        audio.timer = null;
+        btn.classList.remove('playing');
+        btn.textContent = '🔊';
+        audio.nodes = [];
+      }, (seq.length * gap + dur) * 1000 + 120);
     });
-
-    btn.classList.add('playing');
-    btn.textContent = '⏹';
-    audio.timer = setTimeout(function () {
-      audio.timer = null;
-      btn.classList.remove('playing');
-      btn.textContent = '🔊';
-      audio.nodes = [];
-    }, (seq.length * gap + dur) * 1000 + 80);
   }
+
+  // Unlock the audio context on the first interaction anywhere: Safari then already has a running
+  // context by the time the speaker itself is pressed. The one-sample silent buffer is the standard
+  // iOS/WebKit wake-up call — without it a resumed context can stay silent while the tab still shows
+  // the audio indicator.
+  function unlockAudio() {
+    var ctx = audioCtx();
+    if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+    try {
+      var b = ctx.createBuffer(1, 1, 22050);
+      var s = ctx.createBufferSource();
+      s.buffer = b;
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch (e) {}
+  }
+
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, unlockAudio, { once: true, passive: true });
+  });
 
   document.getElementById('spk-major').addEventListener('click', function () {
     playScale(scaleNotesMajor, this);
