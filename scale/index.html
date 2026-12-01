@@ -17,7 +17,7 @@
     --major: #ffd166;
     --minor: #8fa6c4;
     --radius: 10px;
-    --cols: 4;
+    --cols: 8;                  /* all eight keys in one row; the staves scale down to fit */
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -44,11 +44,11 @@
 
   .sub { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 16px 46px; }
 
-  .board-wrap { overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+  .board-wrap { padding-bottom: 8px; }
   .board {
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
   }
 
   /* one table column = one key pair: n-th sharp key on top, n-th flat key below */
@@ -56,10 +56,11 @@
     background: var(--card-bg);
     border: 1px solid var(--grid);
     border-radius: var(--radius);
-    padding: 10px 10px 8px;
+    padding: 8px 6px 6px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
   }
 
   .keys {
@@ -69,13 +70,14 @@
     gap: 10px;
     line-height: 1;
   }
-  .keys .major { font-size: 1.7rem; font-weight: 700; color: var(--major); }
-  .keys .minor { font-size: 1.1rem; font-weight: 500; color: var(--minor); }
+  .keys { gap: 6px; }
+  .keys .major { font-size: 1.35rem; font-weight: 700; color: var(--major); }
+  .keys .minor { font-size: 0.95rem; font-weight: 500; color: var(--minor); }
 
   .staffs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
+    gap: 3px;
     flex: 0 0 auto;
   }
   .cell {
@@ -87,7 +89,7 @@
     border-radius: 5px;
     padding: 3px 2px;
     min-width: 0;
-    height: 80px;               /* key signatures that need more room widen the staff, so a fixed
+    height: 52px;               /* key signatures that need more room widen the staff, so a fixed
                                    height keeps every card in the table identical */
   }
   /* every cell is the same width, so every staff is drawn at the same scale */
@@ -99,9 +101,10 @@
   footer .m { color: var(--major); }
   footer .n { color: var(--minor); }
 
-  @media (max-width: 1180px) { :root { --cols: 3; } }
-  @media (max-width: 900px)  { :root { --cols: 2; } }
-  @media (max-width: 560px)  { :root { --cols: 1; } }
+  /* Narrow screens cannot fit eight columns without shrinking the staves past readability. */
+  @media (max-width: 1100px) { :root { --cols: 4; } }
+  @media (max-width: 760px)  { :root { --cols: 2; } }
+  @media (max-width: 520px)  { :root { --cols: 1; } }
 
   @media (max-width: 430px) {
     .home-btn { width: 30px; height: 30px; font-size: 0.9rem; }
