@@ -122,20 +122,41 @@
     flex-direction: column;
     gap: 10px;
   }
-  .scale-row {
+  .clef-bar {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .clef-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--grid);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .clef-btn:hover { border-color: var(--accent); }
+  .clef-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .scales {
     display: grid;
-    grid-template-columns: 42px 96px 1fr;
-    align-items: center;
+    grid-template-columns: 1fr 1fr;   /* major and minor side by side */
     gap: 10px;
   }
+  .scale-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .scale-head { display: flex; align-items: center; gap: 8px; }
   .speaker {
-    width: 42px; height: 42px;
+    width: 38px; height: 38px;
     padding: 0;
     border-radius: 50%;
     border: 1px solid rgba(255,255,255,0.18);
     background: var(--surface);
     color: var(--text-primary);
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     line-height: 1;
     cursor: pointer;
   }
@@ -151,7 +172,7 @@
     border-radius: 6px;
     padding: 2px 6px;
     min-width: 0;
-    justify-self: start;        /* the white card hugs the staff instead of stretching to the page */
+    align-self: flex-start;     /* inside a flex column: hug the staff instead of stretching */
   }
   .scale-staff svg { display: block; width: auto; max-width: 100%; height: auto; }
 
@@ -165,8 +186,8 @@
   @media (max-width: 520px)  { :root { --cols: 1; } }
 
   @media (max-width: 560px) {
-    .scale-row { grid-template-columns: 36px 74px 1fr; gap: 7px; }
-    .speaker { width: 36px; height: 36px; font-size: 1rem; }
+    .scales { grid-template-columns: 1fr; }   /* too narrow for two staves side by side */
+    .speaker { width: 34px; height: 34px; font-size: 1rem; }
     .scale-name { font-size: 1rem; }
   }
   @media (max-width: 430px) {
@@ -189,23 +210,37 @@
 </div>
 
 <section class="player" id="player">
-  <div class="scale-row">
-    <button class="speaker" id="spk-major" aria-label="Play the major scale" title="Play the major scale">🔊</button>
-    <div class="scale-name"><span class="maj" id="name-major">C</span><span class="word">Major · alto</span></div>
-    <div class="scale-staff" id="staff-major"></div>
+  <div class="clef-bar">
+    <span>Clef</span>
+    <button class="clef-btn" data-clef="treble">Treble</button>
+    <button class="clef-btn active" data-clef="alto">Alto</button>
+    <button class="clef-btn" data-clef="bass">Bass</button>
   </div>
-  <div class="scale-row">
-    <button class="speaker" id="spk-minor" aria-label="Play the minor scale" title="Play the minor scale">🔊</button>
-    <div class="scale-name"><span class="min" id="name-minor">Am</span><span class="word">Minor · alto</span></div>
-    <div class="scale-staff" id="staff-minor"></div>
+
+  <div class="scales">
+    <div class="scale-col">
+      <div class="scale-head">
+        <button class="speaker" id="spk-major" aria-label="Play the major scale" title="Play the major scale">🔊</button>
+        <div class="scale-name"><span class="maj" id="name-major">C</span><span class="word" id="word-major">Major · alto</span></div>
+      </div>
+      <div class="scale-staff" id="staff-major"></div>
+    </div>
+
+    <div class="scale-col">
+      <div class="scale-head">
+        <button class="speaker" id="spk-minor" aria-label="Play the minor scale" title="Play the minor scale">🔊</button>
+        <div class="scale-name"><span class="min" id="name-minor">Am</span><span class="word" id="word-minor">Minor · alto</span></div>
+      </div>
+      <div class="scale-staff" id="staff-minor"></div>
+    </div>
   </div>
 </section>
 
 <footer>
   <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
   Sharp order <strong>F C G D A E B</strong> · flat order <strong>B E A D G C F</strong>.
-  Click any key signature to load its major and minor scale into the two staves below (alto clef);
-  the speaker plays them up and back down.
+  Click any key signature to load its major and minor scale below — pick the clef with the
+  Treble / Alto / Bass buttons, and the speaker plays eight notes up and eight back down.
 </footer>
 
 <script src="abcjs-basic-min.js"></script>
@@ -215,19 +250,26 @@
   var FLAT  = [['C','Am',0],['F','Dm',1],['Bb','Gm',2],['Eb','Cm',3],['Ab','Fm',4],['Db','Bbm',5],['Gb','Ebm',6],['Cb','Abm',7]];
   var CLEFS = ['treble', 'alto', 'bass'];
 
-  // Where the one-octave scale is written. Tonic letters C/D/E sit in the C4 octave, F/G/A/B in the
-  // octave below — that keeps every scale within a step or two of the alto staff (middle line = C4)
-  // instead of pushing high keys three ledger lines above it. The relative minor lands a third lower,
-  // exactly as it does inside its major scale.
-  function tonicOf(keyName) {
+  // Where the one-octave scale is written, per clef: keep the tonic near the clef's middle line so no
+  // scale runs more than a ledger line or two off the staff. Treble reads around B4, alto around C4,
+  // bass around D3 — hence the different octaves. The relative minor lands a third lower, exactly as
+  // it does inside its major scale.
+  var CLEF_OCTAVE = {
+    treble: { high: 4, low: 4 },   // C D E -> 4, F G A B -> 4
+    alto:   { high: 4, low: 3 },
+    bass:   { high: 3, low: 2 }
+  };
+
+  function tonicOf(keyName, clef) {
     var letter = keyName.charAt(0).toUpperCase();
-    return [letter, 'CDE'.indexOf(letter) >= 0 ? 4 : 3];
+    var o = CLEF_OCTAVE[clef] || CLEF_OCTAVE.alto;
+    return [letter, 'CDE'.indexOf(letter) >= 0 ? o.high : o.low];
   }
 
   var SEMI = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
   var SHARP_ORDER = 'FCGDAEB', FLAT_ORDER = 'BEADGCF';
 
-  var state = { major: 'C', minor: 'Am', count: 0, kind: 'sharp' };
+  var state = { major: 'C', minor: 'Am', count: 0, kind: 'sharp', clef: 'alto' };
 
   function pretty(name) { return name.replace('#', '♯').replace('b', '♭'); }
 
@@ -379,18 +421,18 @@
     return 12 * (note.oct + 1) + SEMI[note.letter] + accidentalOf(note.letter);
   }
 
-  function renderScale(hostId, keyName, tonic) {
+  function renderScale(hostId, keyName, tonic, clef) {
     var host = document.getElementById(hostId);
     host.innerHTML = '';
     var notes = scaleNotes(tonic);
     var abcNotes = notes.map(function (n) { return abcNote(n.letter, n.oct); });
-    // M:none drops the time signature but keeps the two barlines that mark the two groups of four;
-    // %%stretchlast 1 pulls the staff out to the full staffwidth instead of leaving eight notes
-    // bunched at the left edge.
-    var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/4\nK:' + keyName + '\nV:1 clef=alto\n' +
-              abcNotes.slice(0, 4).join(' ') + ' | ' + abcNotes.slice(4).join(' ') + ' |';
+    // All eight notes in one measure: no barline between the two groups of four, only the closing one.
+    // M:none drops the time signature; %%stretchlast 1 spreads the notes across the full staffwidth
+    // instead of leaving them bunched at the left edge.
+    var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/4\nK:' + keyName + '\nV:1 clef=' + clef + '\n' +
+              abcNotes.join(' ') + ' |';
     ABCJS.renderAbc(host, abc, {
-      staffwidth: 720, scale: 1,
+      staffwidth: 600, scale: 1,
       paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
       foregroundColor: '#1b1b1b'
     });
@@ -408,8 +450,16 @@
   function renderPlayer() {
     document.getElementById('name-major').textContent = pretty(state.major);
     document.getElementById('name-minor').textContent = pretty(state.minor);
-    scaleNotesMajor = renderScale('staff-major', state.major, tonicOf(state.major));
-    scaleNotesMinor = renderScale('staff-minor', state.minor, tonicOf(state.minor));
+    document.getElementById('word-major').textContent = 'Major · ' + state.clef;
+    document.getElementById('word-minor').textContent = 'Minor · ' + state.clef;
+    scaleNotesMajor = renderScale('staff-major', state.major, tonicOf(state.major, state.clef), state.clef);
+    scaleNotesMinor = renderScale('staff-minor', state.minor, tonicOf(state.minor, state.clef), state.clef);
+  }
+
+  function markClef() {
+    Array.prototype.forEach.call(document.querySelectorAll('.clef-btn'), function (b) {
+      b.classList.toggle('active', b.dataset.clef === state.clef);
+    });
   }
 
   function highlight() {
@@ -455,8 +505,9 @@
 
     var ctx = audioCtx();
     var dur = 0.40, gap = 0.30;
-    // up the octave, then back down without repeating the top note
-    var seq = notes.map(midiOf).concat(notes.slice(0, -1).reverse().map(midiOf));
+    // Eight notes up, then eight down: the top note is played twice so the ascent and the descent are
+    // both complete eight-note runs.
+    var seq = notes.map(midiOf).concat(notes.slice().reverse().map(midiOf));
     var t0 = ctx.currentTime + 0.05;
 
     seq.forEach(function (midi, i) {
@@ -505,8 +556,19 @@
     playScale(scaleNotesMinor, this);
   });
 
+  Array.prototype.forEach.call(document.querySelectorAll('.clef-btn'), function (b) {
+    b.addEventListener('click', function () {
+      if (state.clef === b.dataset.clef) return;
+      state.clef = b.dataset.clef;
+      stopAudio();
+      markClef();
+      renderPlayer();
+    });
+  });
+
   /* ---------- start ---------- */
 
+  markClef();
   select(SHARP[0], 'sharp');    // C major / A minor by default
 </script>
 </body>
