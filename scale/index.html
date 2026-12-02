@@ -859,12 +859,28 @@
   var CH_V7  = [[4, -1], [6, -1], [1, 0], [3, 0]];    // G3 B3 D4 F4
   var CH_I7  = [[0, 0], [2, 0], [4, 0], [6, 0]];      // C4 E4 G4 B4
 
+  // In treble the seventh chords as written reach a third below the staff (D3) and double its height.
+  // An octave up keeps every chord in root position and keeps the staff on the page.
+  var CH_II7_HI = [[1, 0], [3, 0], [5, 0], [0, 1]];   // D4 F4 A4 C5
+  var CH_V7_HI  = [[4, 0], [6, 0], [1, 1], [3, 1]];   // G4 B4 D5 F5
+
+  // Treble voicings: IV and V sit above the tonic instead of two ledger lines below it, so the whole
+  // row of staves stays on the page. Root positions are unchanged; only the octave moves.
+  var TB_IV = [[3, 0], [5, 0], [0, 1]];               // F4 A4 C5
+  var TB_V  = [[4, 0], [6, 0], [1, 1]];               // G4 B4 D5
+  var TB_VI = [[5, 0], [0, 1], [2, 1]];               // A4 C5 E5
+
   var PROGRESSIONS = [
-    { cn: '四和弦進行',   en: 'Four chords',     sym: 'I–V–vi–IV', chords: [CH_I, CH_V, CH_VI, CH_IV] },
-    { cn: '五十年代進行', en: '50s progression', sym: 'I–vi–IV–V', chords: [CH_I, CH_VI, CH_IV, CH_V] },
-    { cn: '二五一進行',   en: 'ii–V–I',          sym: 'ii–V–I',    chords: [CH_II7, CH_V7, CH_I7] },
-    { cn: '功能循環',     en: 'Functional cycle', sym: 'I–IV–V–I', chords: [CH_I, CH_IV, CH_V, CH_I] },
-    { cn: '迴轉進行',     en: 'Turnaround',      sym: 'I–vi–ii–V', chords: [CH_I, CH_VI, CH_II, CH_V] }
+    { cn: '四和弦進行',   en: 'Four chords',     sym: 'I–V–vi–IV', chords: [CH_I, CH_V, CH_VI, CH_IV],
+      chordsTreble: [CH_I, TB_V, TB_VI, TB_IV] },
+    { cn: '五十年代進行', en: '50s progression', sym: 'I–vi–IV–V', chords: [CH_I, CH_VI, CH_IV, CH_V],
+      chordsTreble: [CH_I, TB_VI, TB_IV, TB_V] },
+    { cn: '二五一進行',   en: 'ii–V–I',          sym: 'ii–V–I',    chords: [CH_II7, CH_V7, CH_I7],
+      chordsTreble: [CH_II7_HI, CH_V7_HI, CH_I7] },
+    { cn: '功能循環',     en: 'Functional cycle', sym: 'I–IV–V–I', chords: [CH_I, CH_IV, CH_V, CH_I],
+      chordsTreble: [CH_I, TB_IV, TB_V, CH_I] },
+    { cn: '迴轉進行',     en: 'Turnaround',      sym: 'I–vi–ii–V', chords: [CH_I, CH_VI, CH_II, CH_V],
+      chordsTreble: [CH_I, TB_VI, CH_II, TB_V] }
   ];
 
   // Staff SVGs differ in height with the note span (ledger lines above/below). Give every box in a
@@ -934,7 +950,8 @@
 
   function renderProgressions() {
     progCards.forEach(function (entry) {
-      var tones = entry.def.chords.map(function (v) { return cadenceNotes(v); });
+      var voicing = (state.clef === 'treble' && entry.def.chordsTreble) ? entry.def.chordsTreble : entry.def.chords;
+      var tones = voicing.map(function (v) { return cadenceNotes(v); });
       entry.midi = tones.map(function (chord) {
         return chord.map(function (n) { return n.midi; });
       });
