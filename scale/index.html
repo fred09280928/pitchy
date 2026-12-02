@@ -148,12 +148,12 @@
   /* Everything on one line: "SCALES" | speaker + key name + staff | speaker + key name + staff */
   .scales {
     display: grid;
-    grid-template-columns: 84px 1fr 1fr;
+    grid-template-columns: 104px 1fr 1fr;
     align-items: center;
     gap: 14px;
   }
   .bar-title {
-    width: 84px; flex: 0 0 auto;
+    width: 104px; flex: 0 0 auto;
     font-size: 1rem; font-weight: 700;
     letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--text-secondary);
@@ -238,6 +238,21 @@
     flex: 0 0 auto;
   }
 
+  /* ---- cadences: five two-chord examples ---- */
+  .cadences {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cad-card .c-staff { width: 100%; }
+  .cad-card .c-staff svg { width: auto; max-width: 100%; height: auto; }
+
+  @media (max-width: 1150px) { .cadences { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px)  { .cadences { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 430px)  { .cadences { grid-template-columns: 1fr; } }
+
   @media (max-width: 1300px) { .chords { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   @media (max-width: 860px)  { .chords { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 560px)  { .chords { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -313,6 +328,11 @@
 <section class="chords-row">
   <span class="bar-title">Chords</span>
   <div class="chords" id="chords"></div>
+</section>
+
+<section class="chords-row">
+  <span class="bar-title">Cadences</span>
+  <div class="cadences" id="cadences"></div>
 </section>
 
 <footer>
@@ -532,6 +552,7 @@
     scaleNotesMajor = renderScale('staff-major', state.major, tonicOf(state.major, state.clef), state.clef);
     scaleNotesMinor = renderScale('staff-minor', state.minor, tonicOf(state.minor, state.clef), state.clef);
     renderChords();
+    renderCadences();
   }
 
   /* ---------- chords ---------- */
@@ -679,6 +700,130 @@
         btn.textContent = '🔊';
         audio.nodes = [];
       }, (tChord - t + hold) * 1000 + 220);
+    });
+  }
+
+  /* ---------- cadences ---------- */
+
+  // Two chords each. A voicing is a list of [scale degree 0-6, octave shift] in the selected major
+  // key, so spelling and octaves follow the key and the clef without a separate table per key.
+  var CADENCES = [
+    { cn: '完全正格終止', en: 'Perfect authentic', sym: 'V–I',
+      a: [[4, -1], [1, 0], [4, 0], [6, 0]],      // G3 D4 G4 B4
+      b: [[0, 0], [2, 0], [4, 0], [0, 1]] },     // C4 E4 G4 C5 — soprano resolves 7→1
+    { cn: '不完全正格終止', en: 'Imperfect authentic', sym: 'V⁶–I',
+      a: [[6, -1], [1, 0], [4, 0]],              // B3 D4 G4 — the dominant in first inversion
+      b: [[0, 0], [2, 0], [4, 0]] },             // C4 E4 G4 — soprano stays on the 5th
+    { cn: '半終止', en: 'Half', sym: 'I–V',
+      a: [[0, 0], [2, 0], [4, 0]],               // C4 E4 G4
+      b: [[4, -1], [6, -1], [1, 0]] },           // G3 B3 D4 — stops on the dominant
+    { cn: '變格終止', en: 'Plagal', sym: 'IV–I',
+      a: [[3, 0], [5, 0], [0, 1]],               // F4 A4 C5
+      b: [[0, 0], [2, 0], [4, 0]] },             // C4 E4 G4
+    { cn: '假終止', en: 'Deceptive', sym: 'V–vi',
+      a: [[4, -1], [6, -1], [1, 0]],             // G3 B3 D4
+      b: [[5, -1], [0, 0], [2, 0]] }             // A3 C4 E4
+  ];
+
+  function cadenceNotes(voicing) {
+    var scale = scaleNotes(tonicOf(state.major, state.clef)).slice(0, 7);
+    return voicing.map(function (v) {
+      var i = v[0], shift = v[1] || 0;
+      var n = scale[((i % 7) + 7) % 7];
+      var oct = n.oct + Math.floor(i / 7) + shift;
+      return {
+        letter: n.letter, oct: oct,
+        midi: 12 * (oct + 1) + SEMI[n.letter] + accidentalOf(n.letter)
+      };
+    });
+  }
+
+  function renderCadenceStaff(host, keyName, a, b, clef) {
+    host.innerHTML = '';
+    var chordA = '[' + a.map(function (n) { return abcNote(n.letter, n.oct); }).join('') + ']';
+    var chordB = '[' + b.map(function (n) { return abcNote(n.letter, n.oct); }).join('') + ']';
+    var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/2\nK:' + keyName + '\nV:1 clef=' + clef + '\n' +
+              chordA + ' ' + chordB + ' |';
+    ABCJS.renderAbc(host, abc, {
+      staffwidth: 170, scale: 1,
+      paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
+      foregroundColor: '#1b1b1b'
+    });
+    var svg = host.querySelector('svg');
+    if (svg) svg.setAttribute('viewBox', '0 0 ' + svg.getAttribute('width') + ' ' + svg.getAttribute('height'));
+    host.style.removeProperty('height');
+    host.style.removeProperty('overflow');
+  }
+
+  var cadCards = [];
+
+  function buildCadences() {
+    var host = document.getElementById('cadences');
+    host.innerHTML = '';
+    cadCards = CADENCES.map(function (def) {
+      var card = document.createElement('div');
+      card.className = 'chord-card cad-card';
+
+      var cn = document.createElement('div'); cn.className = 'c-cn'; cn.textContent = def.cn;
+      var en = document.createElement('div'); en.className = 'c-en'; en.textContent = def.en;
+      var staff = document.createElement('div'); staff.className = 'c-staff';
+
+      var btn = document.createElement('button');
+      btn.className = 'speaker c-play';
+      btn.textContent = '🔊';
+      btn.setAttribute('aria-label', 'Play the ' + def.en + ' cadence');
+
+      var symRow = document.createElement('div');
+      symRow.className = 'c-symrow';
+      var sym = document.createElement('span'); sym.className = 'c-sym'; sym.textContent = def.sym;
+      symRow.appendChild(btn);
+      symRow.appendChild(sym);
+
+      card.appendChild(cn);
+      card.appendChild(en);
+      card.appendChild(symRow);
+      card.appendChild(staff);
+      host.appendChild(card);
+
+      var entry = { def: def, staff: staff, btn: btn, midiA: [], midiB: [] };
+      btn.addEventListener('click', function () { playCadence(entry); });
+      return entry;
+    });
+  }
+
+  function renderCadences() {
+    cadCards.forEach(function (entry) {
+      var a = cadenceNotes(entry.def.a);
+      var b = cadenceNotes(entry.def.b);
+      entry.midiA = a.map(function (n) { return n.midi; });
+      entry.midiB = b.map(function (n) { return n.midi; });
+      renderCadenceStaff(entry.staff, state.major, a, b, state.clef);
+    });
+  }
+
+  // Block chords, not arpeggios: the first chord for 1.1 s, then the chord of resolution for 2 s.
+  function playCadence(entry) {
+    var btn = entry.btn;
+    if (btn.classList.contains('playing')) { stopAudio(); return; }
+    stopAudio();
+    var myGen = audio.gen;
+
+    withRunningContext(function (ctx) {
+      if (myGen !== audio.gen) return;
+      var t = ctx.currentTime + 0.06;
+      entry.midiA.forEach(function (m) { voice(ctx, m, t, 1.1, 0.10); });
+      var t2 = t + 1.3;
+      entry.midiB.forEach(function (m) { voice(ctx, m, t2, 2.0, 0.10); });
+
+      document.getElementById('audio-hint').hidden = true;
+      btn.classList.add('playing');
+      btn.textContent = '⏹';
+      audio.timer = setTimeout(function () {
+        audio.timer = null;
+        btn.classList.remove('playing');
+        btn.textContent = '🔊';
+        audio.nodes = [];
+      }, (t2 - t + 2.0) * 1000 + 220);
     });
   }
 
@@ -848,6 +993,7 @@
   /* ---------- start ---------- */
 
   buildChords();
+  buildCadences();
   markClef();
   select(SHARP[0], 'sharp');    // C major / A minor by default
 </script>
