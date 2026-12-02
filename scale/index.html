@@ -310,8 +310,8 @@
 
 <div class="clef-bar">
   <span>Clef</span>
-  <button class="clef-btn" data-clef="treble">Treble</button>
-  <button class="clef-btn active" data-clef="alto">Alto</button>
+  <button class="clef-btn active" data-clef="treble">Treble</button>
+  <button class="clef-btn" data-clef="alto">Alto</button>
   <button class="clef-btn" data-clef="bass">Bass</button>
   <span class="clef-note">applies to every staff below</span>
 </div>
@@ -393,7 +393,7 @@
   var SEMI = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
   var SHARP_ORDER = 'FCGDAEB', FLAT_ORDER = 'BEADGCF';
 
-  var state = { major: 'C', minor: 'Am', count: 0, kind: 'sharp', clef: 'alto' };
+  var state = { major: 'C', minor: 'Am', count: 0, kind: 'sharp', clef: 'treble' };
 
   function pretty(name) { return name.replace('#', '♯').replace('b', '♭'); }
 
@@ -897,6 +897,7 @@
     // Pachelbel's ground bass falls step by step (C B A G F E F G), so V, iii and the second I are
     // inverted. Root positions would give the same chord chart but none of the canon's sound.
     { cn: '卡農進行',     en: 'Canon (Pachelbel)', sym: 'I–V–vi–iii–IV–I–IV–V', wide: true,
+      beat: 1.1, legato: true,                     // half speed, each chord rings into the next
       chords: [CH_I, CH_V6, CH_VI, CH_III6, CH_IV, CH_I6, CH_IV, CH_V] }
   ];
 
@@ -982,14 +983,17 @@
     var btn = entry.btn;
     if (btn.classList.contains('playing')) { stopAudio(); return; }
     stopAudio();
-    var beat = 0.55, loops = 2;
+    var beat = entry.def.beat || 0.55, loops = 2;
+    // legato: the chord outlasts its own beat so its release overlaps the next attack (no silence
+    // between chords); otherwise leave a gap as before.
+    var dur = beat * (entry.def.legato ? 1.45 : 0.95);
 
     play(function (ctx) {
       var t = ctx.currentTime + 0.06;
       for (var l = 0; l < loops; l++) {
         entry.midi.forEach(function (chord, i) {
           var at = t + (l * entry.midi.length + i) * beat;
-          chord.forEach(function (m) { voice(ctx, m, at, beat * 0.95, 0.10); });
+          chord.forEach(function (m) { voice(ctx, m, at, dur, 0.10); });
         });
       }
     });
