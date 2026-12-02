@@ -246,7 +246,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
   }
-  .cad-card .c-staff { width: 100%; }
+  .cad-card .c-staff { width: 100%; height: 58px; }   /* whole notes: equal-height boxes, no stems */
   .cad-card .c-staff svg { width: auto; max-width: 100%; height: auto; }
 
   @media (max-width: 1150px) { .cadences { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -740,11 +740,12 @@
     host.innerHTML = '';
     var chordA = '[' + a.map(function (n) { return abcNote(n.letter, n.oct); }).join('') + ']';
     var chordB = '[' + b.map(function (n) { return abcNote(n.letter, n.oct); }).join('') + ']';
-    var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/2\nK:' + keyName + '\nV:1 clef=' + clef + '\n' +
+    // Whole notes: no stems, so the staff needs less vertical room than half notes.
+    var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/1\nK:' + keyName + '\nV:1 clef=' + clef + '\n' +
               chordA + ' ' + chordB + ' |';
     ABCJS.renderAbc(host, abc, {
       staffwidth: 170, scale: 1,
-      paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
+      paddingtop: 0, paddingbottom: 0, paddingleft: 6, paddingright: 0,
       foregroundColor: '#1b1b1b'
     });
     var svg = host.querySelector('svg');
