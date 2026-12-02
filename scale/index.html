@@ -246,7 +246,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
   }
-  .cad-card .c-staff { width: 100%; height: 58px; }   /* whole notes: equal-height boxes, no stems */
+  .cad-card .c-staff { width: 100%; }   /* height is set per row after rendering, from the tallest staff */
   .cad-card .c-staff svg { width: auto; max-width: 100%; height: auto; }
 
   /* ---- progressions: four-chord loops ---- */
@@ -257,7 +257,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
   }
-  .prog-card .c-staff { width: 100%; height: 58px; }
+  .prog-card .c-staff { width: 100%; }
   .prog-card .c-staff svg { width: auto; max-width: 100%; height: auto; }
 
   @media (max-width: 1150px) { .progs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -689,6 +689,7 @@
       entry.sym.textContent = pretty(state.major) + entry.def.sym;
       renderChordStaff(entry.staff, state.major, entry.tones, state.clef);
     });
+    equalizeStaves(chordCards.map(function (e) { return e.staff; }));
   }
 
   // Arpeggio from the lowest tone up, then the whole chord struck together and held five seconds.
@@ -819,6 +820,7 @@
       entry.midiB = b.map(function (n) { return n.midi; });
       renderCadenceStaff(entry.staff, state.major, a, b, state.clef);
     });
+    equalizeStaves(cadCards.map(function (e) { return e.staff; }));
   }
 
   // Block chords, not arpeggios: the first chord for 1.1 s, then the chord of resolution for 2 s.
@@ -864,6 +866,18 @@
     { cn: '功能循環',     en: 'Functional cycle', sym: 'I–IV–V–I', chords: [CH_I, CH_IV, CH_V, CH_I] },
     { cn: '迴轉進行',     en: 'Turnaround',      sym: 'I–vi–ii–V', chords: [CH_I, CH_VI, CH_II, CH_V] }
   ];
+
+  // Staff SVGs differ in height with the note span (ledger lines above/below). Give every box in a
+  // row the height of the tallest so nothing is clipped and the cards stay level.
+  function equalizeStaves(boxes) {
+    var max = 0;
+    boxes.forEach(function (b) {
+      b.style.height = '';
+      var svg = b.querySelector('svg');
+      if (svg) max = Math.max(max, Math.ceil(svg.getBoundingClientRect().height));
+    });
+    if (max) boxes.forEach(function (b) { b.style.height = (max + 6) + 'px'; });
+  }
 
   function renderProgStaff(host, keyName, chords, clef) {
     host.innerHTML = '';
@@ -926,6 +940,7 @@
       });
       renderProgStaff(entry.staff, state.major, tones, state.clef);
     });
+    equalizeStaves(progCards.map(function (e) { return e.staff; }));
   }
 
   // Steady block chords, one per beat, played twice so the loop is heard as a loop.
