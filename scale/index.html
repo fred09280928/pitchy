@@ -861,6 +861,9 @@
   var CH_V   = [[4, -1], [6, -1], [1, 0]];            // G3 B3 D4
   var CH_VI  = [[5, -1], [0, 0], [2, 0]];             // A3 C4 E4
   var CH_III = [[2, -1], [4, -1], [6, -1]];           // E3 G3 B3
+  var CH_V6  = [[6, -1], [1, 0], [4, 0]];             // B3 D4 G4  — V in first inversion
+  var CH_III6 = [[4, -1], [6, -1], [2, 0]];           // G3 B3 E4  — iii in first inversion
+  var CH_I6  = [[2, -1], [4, -1], [0, 0]];            // E3 G3 C4  — I in first inversion
   var CH_V7  = [[4, -1], [6, -1], [1, 0], [3, 0]];    // G3 B3 D4 F4
   var CH_I7  = [[0, 0], [2, 0], [4, 0], [6, 0]];      // C4 E4 G4 B4
 
@@ -887,9 +890,10 @@
       chordsTreble: [CH_I, TB_IV, TB_V, CH_I] },
     { cn: '迴轉進行',     en: 'Turnaround',      sym: 'I–vi–ii–V', chords: [CH_I, CH_VI, CH_II, CH_V],
       chordsTreble: [CH_I, TB_VI, CH_II, TB_V] },
+    // Pachelbel's ground bass falls step by step (C B A G F E F G), so V, iii and the second I are
+    // inverted. Root positions would give the same chord chart but none of the canon's sound.
     { cn: '卡農進行',     en: 'Canon (Pachelbel)', sym: 'I–V–vi–iii–IV–I–IV–V', wide: true,
-      chords: [CH_I, CH_V, CH_VI, CH_III, CH_IV, CH_I, CH_IV, CH_V],
-      chordsTreble: [CH_I, TB_V, TB_VI, TB_III, TB_IV, CH_I, TB_IV, TB_V] }
+      chords: [CH_I, CH_V6, CH_VI, CH_III6, CH_IV, CH_I6, CH_IV, CH_V] }
   ];
 
   // Staff SVGs differ in height with the note span (ledger lines above/below). Give every box in a
@@ -964,7 +968,7 @@
       entry.midi = tones.map(function (chord) {
         return chord.map(function (n) { return n.midi; });
       });
-      renderProgStaff(entry.staff, state.major, tones, state.clef, entry.def.wide ? 620 : 210);
+      renderProgStaff(entry.staff, state.major, tones, state.clef, entry.def.wide ? 900 : 210);
     });
     equalizeStaves(progCards.map(function (e) { return e.staff; }));
   }
