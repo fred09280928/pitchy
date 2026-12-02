@@ -675,10 +675,8 @@
     var btn = entry.btn;
     if (btn.classList.contains('playing')) { stopAudio(); return; }
     stopAudio();
-    var myGen = audio.gen;
 
-    withRunningContext(function (ctx) {
-      if (myGen !== audio.gen) return;
+    play(function (ctx) {
       var gap = 0.30, arpDur = 0.55, hold = 2.5;
       var t = ctx.currentTime + 0.06;
 
@@ -690,17 +688,17 @@
       entry.midi.forEach(function (midi) {
         voice(ctx, midi, tChord, hold, 0.10);
       });
-
-      document.getElementById('audio-hint').hidden = true;
-      btn.classList.add('playing');
-      btn.textContent = '⏹';
-      audio.timer = setTimeout(function () {
-        audio.timer = null;
-        btn.classList.remove('playing');
-        btn.textContent = '🔊';
-        audio.nodes = [];
-      }, (tChord - t + hold) * 1000 + 220);
     });
+
+    document.getElementById('audio-hint').hidden = true;
+    btn.classList.add('playing');
+    btn.textContent = '⏹';
+    audio.timer = setTimeout(function () {
+      audio.timer = null;
+      btn.classList.remove('playing');
+      btn.textContent = '🔊';
+      audio.nodes = [];
+    }, (entry.midi.length * 0.30 + 0.20 + 2.5) * 1000 + 220);
   }
 
   /* ---------- cadences ---------- */
@@ -806,25 +804,23 @@
     var btn = entry.btn;
     if (btn.classList.contains('playing')) { stopAudio(); return; }
     stopAudio();
-    var myGen = audio.gen;
 
-    withRunningContext(function (ctx) {
-      if (myGen !== audio.gen) return;
+    play(function (ctx) {
       var t = ctx.currentTime + 0.06;
       entry.midiA.forEach(function (m) { voice(ctx, m, t, 1.1, 0.10); });
       var t2 = t + 1.3;
       entry.midiB.forEach(function (m) { voice(ctx, m, t2, 2.0, 0.10); });
-
-      document.getElementById('audio-hint').hidden = true;
-      btn.classList.add('playing');
-      btn.textContent = '⏹';
-      audio.timer = setTimeout(function () {
-        audio.timer = null;
-        btn.classList.remove('playing');
-        btn.textContent = '🔊';
-        audio.nodes = [];
-      }, (t2 - t + 2.0) * 1000 + 220);
     });
+
+    document.getElementById('audio-hint').hidden = true;
+    btn.classList.add('playing');
+    btn.textContent = '⏹';
+    audio.timer = setTimeout(function () {
+      audio.timer = null;
+      btn.classList.remove('playing');
+      btn.textContent = '🔊';
+      audio.nodes = [];
+    }, 3.3 * 1000 + 220);
   }
 
   function markClef() {
@@ -852,11 +848,69 @@
 
   /* ---------- audio ---------- */
 
-  var audio = { ctx: null, nodes: [], timer: null, gen: 0 };
+  var audio = { ctx: null, master: null, analyser: null, buf: null, nodes: [], timer: null, gen: 0, rebuilds: 0 };
 
   function audioCtx() {
-    if (!audio.ctx) audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audio.ctx) {
+      audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // Everything goes through one gain + analyser. The analyser is how the page can tell a healthy
+      // context from a WebKit "zombie": state says running, but no signal ever reaches the output.
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 1;
+      audio.analyser = audio.ctx.createAnalyser();
+      audio.analyser.fftSize = 1024;
+      audio.buf = new Float32Array(1024);
+      audio.master.connect(audio.analyser);
+      audio.analyser.connect(audio.ctx.destination);
+    }
     return audio.ctx;
+  }
+
+  function peakNow() {
+    if (!audio.analyser) return 0;
+    audio.analyser.getFloatTimeDomainData(audio.buf);
+    var p = 0;
+    for (var i = 0; i < audio.buf.length; i++) {
+      var v = Math.abs(audio.buf[i]);
+      if (v > p) p = v;
+    }
+    return p;
+  }
+
+  // Throw the context away. Safari sometimes keeps a context that reports "running" but has no output
+  // — after the tab sat idle, or after the Mac wakes from sleep. A fresh context cures it.
+  function rebuildAudio() {
+    var old = audio.ctx;
+    audio.ctx = null; audio.master = null; audio.analyser = null; audio.buf = null;
+    if (old) { try { old.close(); } catch (e) {} }
+  }
+
+  // Schedule notes with fn(ctx). Half a second later, if the graph is producing no signal at all while
+  // it claims to be running, rebuild the context and schedule the same notes once more.
+  function play(fn) {
+    var gen = audio.gen;
+    var ctx = audioCtx();
+    unlockAudio();                          // one-sample silent start, inside the user's gesture
+
+    function start(c) {
+      if (gen !== audio.gen) return;
+      fn(c);
+      setTimeout(function () {
+        if (gen !== audio.gen) return;
+        if (c !== audio.ctx) return;
+        if (c.state !== 'running') return;
+        if (peakNow() > 0.0005) return;     // sound is flowing: nothing to do
+        audio.rebuilds++;
+        rebuildAudio();
+        var c2 = audioCtx();
+        unlockAudio();
+        if (gen !== audio.gen) return;
+        fn(c2);
+      }, 500);
+    }
+
+    if (ctx.state === 'running') start(ctx);
+    else withRunningContext(start);
   }
 
   // One synthesized note: sine fundamental plus a quiet triangle an octave up, short attack, sustain,
@@ -881,7 +935,7 @@
     osc.connect(env);
     harm.connect(harmGain);
     harmGain.connect(env);
-    env.connect(ctx.destination);
+    env.connect(audio.master && audio.master.context === ctx ? audio.master : ctx.destination);
 
     osc.start(t); harm.start(t);
     osc.stop(t + dur + 0.02); harm.stop(t + dur + 0.02);
@@ -926,31 +980,28 @@
   function playScale(notes, btn) {
     if (btn.classList.contains('playing')) { stopAudio(); return; }
     stopAudio();
-    var myGen = audio.gen;
 
     var dur = 0.40, gap = 0.30;
     // Eight notes up, then eight down: the top note is played twice so the ascent and the descent are
     // both complete eight-note runs.
     var seq = notes.map(midiOf).concat(notes.slice().reverse().map(midiOf));
 
-    withRunningContext(function (ctx) {
-      if (myGen !== audio.gen) return;             // stopped while the context was starting
+    play(function (ctx) {
       var t0 = ctx.currentTime + 0.06;
-
       seq.forEach(function (midi, i) {
         voice(ctx, midi, t0 + i * gap, dur, 0.22);
       });
-
-      document.getElementById('audio-hint').hidden = true;
-      btn.classList.add('playing');
-      btn.textContent = '⏹';
-      audio.timer = setTimeout(function () {
-        audio.timer = null;
-        btn.classList.remove('playing');
-        btn.textContent = '🔊';
-        audio.nodes = [];
-      }, (seq.length * gap + dur) * 1000 + 120);
     });
+
+    document.getElementById('audio-hint').hidden = true;
+    btn.classList.add('playing');
+    btn.textContent = '⏹';
+    audio.timer = setTimeout(function () {
+      audio.timer = null;
+      btn.classList.remove('playing');
+      btn.textContent = '🔊';
+      audio.nodes = [];
+    }, (seq.length * gap + dur) * 1000 + 120);
   }
 
   // Unlock the audio context on the first interaction anywhere: Safari then already has a running
@@ -970,7 +1021,12 @@
   }
 
   ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
-    document.addEventListener(ev, unlockAudio, { once: true, passive: true });
+    document.addEventListener(ev, unlockAudio, { passive: true });
+  });
+
+  // A context suspended while the tab was hidden or the Mac slept can come back silent, so drop it.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { stopAudio(); rebuildAudio(); }
   });
 
   document.getElementById('spk-major').addEventListener('click', function () {
