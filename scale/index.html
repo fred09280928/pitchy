@@ -112,8 +112,11 @@
   .sep { height: 1px; background: var(--grid); margin: 2px 0; }
 
   /* ---- scale player ---- */
+  .scales-row { margin-top: 16px; }        /* keeps the old gap above the scale panel */
   .player {
-    margin-top: 16px;
+    margin-top: 0;
+    flex: 1 1 auto;
+    min-width: 0;
     background: var(--card-bg);
     border: 1px solid var(--grid);
     border-radius: var(--radius);
@@ -148,7 +151,7 @@
   /* Everything on one line: "SCALES" | speaker + key name + staff | speaker + key name + staff */
   .scales {
     display: grid;
-    grid-template-columns: 146px 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 14px;
   }
@@ -319,10 +322,10 @@
   <div class="board" id="board"></div>
 </div>
 
-<section class="player" id="player">
+<section class="chords-row scales-row">
+  <span class="bar-title">Scales</span>
+  <section class="player" id="player">
   <div class="scales">
-    <span class="bar-title">Scales</span>
-
     <div class="scale-col">
       <button class="speaker" id="spk-major" aria-label="Play the C major scale" title="Play the major scale">🔊</button>
       <span class="scale-name maj" id="name-major">C</span>
@@ -335,6 +338,7 @@
       <div class="scale-staff" id="staff-minor"></div>
     </div>
   </div>
+  </section>
 </section>
 
 <p class="audio-hint" id="audio-hint" hidden>
