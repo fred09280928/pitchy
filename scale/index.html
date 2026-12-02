@@ -258,6 +258,7 @@
     gap: 8px;
   }
   .prog-card .c-staff { width: 100%; }
+  .prog-card.wide { grid-column: 1 / -1; }   /* eight-chord examples get a full-width strip */
   .prog-card .c-staff svg { width: auto; max-width: 100%; height: auto; }
 
   @media (max-width: 1150px) { .progs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -859,6 +860,7 @@
   var CH_IV  = [[3, -1], [5, -1], [0, 0]];            // F3 A3 C4
   var CH_V   = [[4, -1], [6, -1], [1, 0]];            // G3 B3 D4
   var CH_VI  = [[5, -1], [0, 0], [2, 0]];             // A3 C4 E4
+  var CH_III = [[2, -1], [4, -1], [6, -1]];           // E3 G3 B3
   var CH_V7  = [[4, -1], [6, -1], [1, 0], [3, 0]];    // G3 B3 D4 F4
   var CH_I7  = [[0, 0], [2, 0], [4, 0], [6, 0]];      // C4 E4 G4 B4
 
@@ -872,6 +874,7 @@
   var TB_IV = [[3, 0], [5, 0], [0, 1]];               // F4 A4 C5
   var TB_V  = [[4, 0], [6, 0], [1, 1]];               // G4 B4 D5
   var TB_VI = [[5, 0], [0, 1], [2, 1]];               // A4 C5 E5
+  var TB_III = [[2, 0], [4, 0], [6, 0]];              // E4 G4 B4
 
   var PROGRESSIONS = [
     { cn: '四和弦進行',   en: 'Four chords',     sym: 'I–V–vi–IV', chords: [CH_I, CH_V, CH_VI, CH_IV],
@@ -883,7 +886,10 @@
     { cn: '功能循環',     en: 'Functional cycle', sym: 'I–IV–V–I', chords: [CH_I, CH_IV, CH_V, CH_I],
       chordsTreble: [CH_I, TB_IV, TB_V, CH_I] },
     { cn: '迴轉進行',     en: 'Turnaround',      sym: 'I–vi–ii–V', chords: [CH_I, CH_VI, CH_II, CH_V],
-      chordsTreble: [CH_I, TB_VI, CH_II, TB_V] }
+      chordsTreble: [CH_I, TB_VI, CH_II, TB_V] },
+    { cn: '卡農進行',     en: 'Canon (Pachelbel)', sym: 'I–V–vi–iii–IV–I–IV–V', wide: true,
+      chords: [CH_I, CH_V, CH_VI, CH_III, CH_IV, CH_I, CH_IV, CH_V],
+      chordsTreble: [CH_I, TB_V, TB_VI, TB_III, TB_IV, CH_I, TB_IV, TB_V] }
   ];
 
   // Staff SVGs differ in height with the note span (ledger lines above/below). Give every box in a
@@ -898,14 +904,14 @@
     if (max) boxes.forEach(function (b) { b.style.height = (max + 6) + 'px'; });
   }
 
-  function renderProgStaff(host, keyName, chords, clef) {
+  function renderProgStaff(host, keyName, chords, clef, width) {
     host.innerHTML = '';
     var body = chords.map(function (tones) {
       return '[' + tones.map(function (n) { return abcNote(n.letter, n.oct); }).join('') + ']';
     }).join(' ');
     var abc = 'X:1\n%%stretchlast 1\nM:none\nL:1/1\nK:' + keyName + '\nV:1 clef=' + clef + '\n' + body + ' |';
     ABCJS.renderAbc(host, abc, {
-      staffwidth: 210, scale: 1,
+      staffwidth: width || 210, scale: 1,
       paddingtop: 0, paddingbottom: 0, paddingleft: 6, paddingright: 0,
       foregroundColor: '#1b1b1b'
     });
@@ -922,7 +928,7 @@
     host.innerHTML = '';
     progCards = PROGRESSIONS.map(function (def) {
       var card = document.createElement('div');
-      card.className = 'chord-card prog-card';
+      card.className = 'chord-card prog-card' + (def.wide ? ' wide' : '');
 
       var cn = document.createElement('div'); cn.className = 'c-cn'; cn.textContent = def.cn;
       var en = document.createElement('div'); en.className = 'c-en'; en.textContent = def.en;
@@ -958,7 +964,7 @@
       entry.midi = tones.map(function (chord) {
         return chord.map(function (n) { return n.midi; });
       });
-      renderProgStaff(entry.staff, state.major, tones, state.clef);
+      renderProgStaff(entry.staff, state.major, tones, state.clef, entry.def.wide ? 620 : 210);
     });
     equalizeStaves(progCards.map(function (e) { return e.staff; }));
   }
