@@ -512,26 +512,56 @@ function select(m) {
 }
 
 let ctx = null;
+function audioCtx() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') {
+    const p = ctx.resume();
+    if (p && typeof p.then === 'function') p.catch(() => {});
+  }
+  return ctx;
+}
+/* Safari and iOS only start audio from a real gesture, and a context created on
+   the first tap can stay silent for that tap. Run one silent buffer on the very
+   first touch anywhere on the page so every later tap speaks. */
+let unlocked = false;
+['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    try {
+      const c = audioCtx(), b = c.createBuffer(1, 1, c.sampleRate);
+      const src = c.createBufferSource();
+      src.buffer = b; src.connect(c.destination); src.start(0);
+    } catch (e) { /* nothing to recover from; the tap path will report */ }
+    ['pointerdown', 'touchstart', 'keydown'].forEach(x => document.removeEventListener(x, unlock));
+  }, { passive: true }));
+
 function play(m) {
-  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') ctx.resume();
-  const t = ctx.currentTime, f = pianoHz(m), nyq = ctx.sampleRate / 2;
-  /* a struck string: fundamental plus a bright stack that dies away faster
-     than the fundamental, slightly inharmonic, and shorter-lived the higher
-     the note is — that is what makes the top of a piano read as in tune */
+  const c = audioCtx();
+  const go = () => { try { voice(c, m); } catch (err) { roMeta.innerHTML += `<br><b>audio: ${err.message}</b>`; } };
+  if (c.state === 'running') { go(); return; }
+  const p = c.resume();
+  if (p && typeof p.then === 'function') p.then(go, go); else go();
+}
+
+/* a struck string: fundamental plus a bright stack that dies away faster than
+   the fundamental, slightly inharmonic, and shorter-lived the higher the note
+   is — that is what makes the top of a piano read as in tune */
+function voice(c, m) {
+  const t = c.currentTime, f = pianoHz(m), nyq = c.sampleRate / 2;
   const decay = Math.max(.32, 1.5 * Math.pow(261.63 / f, .3));
   const B = .0004;                                  // string stiffness
   const last = f < 400 ? 10 : f < 1200 ? 6 : 4;
-  const g = ctx.createGain();
+  const g = c.createGain();
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(.22, t + .007);
   g.gain.exponentialRampToValueAtTime(.0004, t + decay);
-  g.connect(ctx.destination);
+  g.connect(c.destination);
   for (let k = 1; k <= last; k++) {
     const fk = k * f * (k === 1 ? 1 : Math.sqrt(1 + B * k * k));
     if (fk > nyq * .9) break;
     const amp = Math.pow(k, -1.45) * (k === 1 ? 1 : .95);
-    const o = ctx.createOscillator(), og = ctx.createGain();
+    const o = c.createOscillator(), og = c.createGain();
     o.type = 'sine'; o.frequency.value = fk;
     og.gain.setValueAtTime(0, t);
     og.gain.linearRampToValueAtTime(amp, t + .004);
