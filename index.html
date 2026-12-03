@@ -14,24 +14,25 @@
 
     <!-- ─── Home ─── -->
     <section id="home" class="page">
-      <h1 class="page-header">🎵 Pitchy</h1>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
-        <button class="home-btn" onclick="window.location='#staff'" style="aspect-ratio:1;background:var(--accent);color:#fff;border:none;border-radius:16px;font-size:1.2rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;">
-          <span style="font-size:2.5rem;">🎼</span>
-          Sight<br>Reading
+      <div class="home-wrap">
+      <div class="topbar">
+        <a class="home-btn" href="#home" title="Home" aria-label="Home">🏠</a>
+        <h1 class="page-header">🎵 Pitchy</h1>
+      </div>
+      <div class="home-grid">
+        <button class="home-btn home-card primary" onclick="window.location='#staff'">
+          <span class="ico">🎼</span>Sight<br>Reading
         </button>
-        <button class="home-btn" onclick="window.location='#pianokey'" style="aspect-ratio:1;background:var(--success);color:#fff;border:none;border-radius:16px;font-size:1.2rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;">
-          <span style="font-size:2.5rem;">🎹</span>
-          Piano<br>Key
+        <button class="home-btn home-card success" onclick="window.location='#pianokey'">
+          <span class="ico">🎹</span>Piano<br>Key
         </button>
-        <a class="home-btn" href="scale/" style="aspect-ratio:1;background:var(--surface);color:var(--text-primary);border:1px solid rgba(255,255,255,0.12);border-radius:16px;font-size:1.2rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
-          <span style="font-size:2.5rem;">🎼</span>
-          Key<br>Signatures
+        <a class="home-btn home-card outline" href="scale/">
+          <span class="ico">🎼</span>Key<br>Signatures
         </a>
-        <a class="home-btn" href="instpiano/" style="aspect-ratio:1;background:var(--surface);color:var(--text-primary);border:1px solid rgba(255,255,255,0.12);border-radius:16px;font-size:1.2rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
-          <span style="font-size:2.5rem;">🎹</span>
-          Piano<br>Note Map
+        <a class="home-btn home-card outline" href="instpiano/">
+          <span class="ico">🎹</span>Piano<br>Note Map
         </a>
+      </div>
       </div>
     </section>
 

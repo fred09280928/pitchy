@@ -133,6 +133,52 @@ button {
   .topbar .home-btn { width: 30px; height: 30px; font-size: 0.9rem; }
 }
 
+/* ── Home menu cards ──────────────────────────────────────────── */
+/* Fixed-size squares: big enough for the icon + two lines of text,
+   identical for all four, and centred whatever the screen width. */
+.home-wrap { max-width: 560px; margin: 0 auto; }
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 128px);
+  gap: 14px;
+  justify-content: center;
+  margin-top: var(--space-lg);
+}
+.home-card {
+  width: 128px;
+  height: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: 16px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-card .ico { font-size: 2rem; line-height: 1; }
+.home-card.primary { background: var(--accent); color: #fff; }
+.home-card.success { background: var(--success); color: #fff; }
+.home-card.outline {
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+/* narrow screens: exactly two per row, so the block stays a tidy 2x2 */
+@media (max-width: 560px) {
+  .home-grid { grid-template-columns: repeat(2, 128px); }
+}
+@media (max-width: 370px) {
+  .home-grid { grid-template-columns: repeat(2, 112px); gap: 12px; }
+  .home-card { width: 112px; height: 112px; font-size: 0.85rem; }
+}
+
 /* ── Bottom Navigation ─────────────────────────────────────────── */
 .bottom-nav {
   position: fixed;
