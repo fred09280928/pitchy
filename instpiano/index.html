@@ -187,6 +187,12 @@ const isWhite = m => WHITE_PC.includes(m % 12);
 const octave  = m => Math.floor(m / 12) - 1;
 const freq    = m => 440 * Math.pow(2, (m - 69) / 12);
 
+/* Real strings are stiff, so a tuner pulls the extremes away from equal
+   temperament — roughly -27 cents at A0, none at C4, +41 at C8.  The keys
+   are read as ET; what you hear is that stretched pitch, as on a piano. */
+const centsOf  = m => { const L = Math.log2(freq(m) / 261.626); return 2.6 * L * Math.abs(L); };
+const pianoHz  = m => freq(m) * Math.pow(2, centsOf(m) / 1200);
+
 /* staff geometry: A0 = diatonic 0 … C8 = 51; lines sit on odd steps */
 const KEY_W = 22;
 const GUT   = 70;                          // left gutter: brace + clefs
@@ -495,8 +501,12 @@ function select(m) {
   roNote.textContent = SHARP[pc] + o;
   roMeta.innerHTML =
     `<b>${sharp ? SHARP[pc] + ' / ' + FLAT[pc] : SHARP[pc]}${o}</b>` +
-    (pc === 0 && !sharp ? ' · middle C' : '') +
-    `<br>${freq(m).toFixed(2)} Hz · MIDI ${m} · ` +
+    (m === 60 ? ' · middle C' : '') +
+    `<br>${pianoHz(m).toFixed(2)} Hz` +
+    (Math.abs(centsOf(m)) >= 1
+      ? ` · piano-tuned ${centsOf(m) > 0 ? '+' : ''}${centsOf(m).toFixed(0)}¢ (equal temperament ${freq(m).toFixed(2)})`
+      : '') +
+    ` · MIDI ${m} · ` +
     (sharp ? `black key — written as ♯ on the ${SHARP[(m - 1) % 12]}${octave(m - 1)} step, ${place}`
            : `white key — ${place}`);
 }
@@ -505,17 +515,30 @@ let ctx = null;
 function play(m) {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') ctx.resume();
-  const t = ctx.currentTime, f = freq(m);
+  const t = ctx.currentTime, f = pianoHz(m), nyq = ctx.sampleRate / 2;
+  /* a struck string: fundamental plus a bright stack that dies away faster
+     than the fundamental, slightly inharmonic, and shorter-lived the higher
+     the note is — that is what makes the top of a piano read as in tune */
+  const decay = Math.max(.32, 1.5 * Math.pow(261.63 / f, .3));
+  const B = .0004;                                  // string stiffness
+  const last = f < 400 ? 10 : f < 1200 ? 6 : 4;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(.2, t + .012);
-  g.gain.exponentialRampToValueAtTime(.0006, t + 1.1);
+  g.gain.linearRampToValueAtTime(.22, t + .007);
+  g.gain.exponentialRampToValueAtTime(.0004, t + decay);
   g.connect(ctx.destination);
-  [[1, 1], [2, .33], [3, .11]].forEach(([mult, amp]) => {
+  for (let k = 1; k <= last; k++) {
+    const fk = k * f * (k === 1 ? 1 : Math.sqrt(1 + B * k * k));
+    if (fk > nyq * .9) break;
+    const amp = Math.pow(k, -1.45) * (k === 1 ? 1 : .95);
     const o = ctx.createOscillator(), og = ctx.createGain();
-    o.type = 'sine'; o.frequency.value = f * mult; og.gain.value = amp;
-    o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.2);
-  });
+    o.type = 'sine'; o.frequency.value = fk;
+    og.gain.setValueAtTime(0, t);
+    og.gain.linearRampToValueAtTime(amp, t + .004);
+    og.gain.exponentialRampToValueAtTime(.0003, t + decay * Math.pow(k, -.6));
+    o.connect(og); og.connect(g);
+    o.start(t); o.stop(t + decay + .08);
+  }
 }
 
 function reveal(k) {
