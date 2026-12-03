@@ -182,8 +182,10 @@ Notehead colors applied via JS `setAttribute('fill', …)` after abcjs rendering
 ## InstPiano — instrument reference map (`instpiano/`)
 
 Separate self-contained sub-page (like `scale/`), reached from the home card
-"🎹 Piano Note Map". Not a trainer: a reference that maps **all 88 keys** to the
-grand staff so any key can be found by eye.
+"🎹 Piano Intro" (violet — the `Key Signatures` card next to it is also a
+surface-coloured panel, and two identical cards read as one block). Not a
+trainer: a reference that maps **all 88 keys** to the grand staff so any key
+can be found by eye.
 
 | Feature | Status |
 |---|---|
@@ -222,6 +224,21 @@ extra air are inserted from C4 upward so the two systems read as separate staves
 | 6 | C6–B6 | `#00a8a8` (teal — indigo was too pale next to the key dividers) |
 | 7 | C7–B7 | `#911eb4` |
 | 8 | C8 | `#fabed4` |
+
+**Sound.** Each key speaks the pitch a tuner would put on a real string, not raw
+equal temperament: `centsOf(m) = 2.6 · L·|L|` with `L = log2(f / 261.626)`, which is
+−27 ¢ at A0, 0 at C4 and +42 ¢ at C8 (A7 +37, B7 +40). The voice is a struck string
+rather than three stacked sines: up to 10 partials (10 below 400 Hz, 6 below
+1.2 kHz, else 4), amplitude `k^-1.45`, partials `k ≥ 2` nudged inharmonic by
+`√(1 + 0.0004 k²)` — **the fundamental is deliberately left exact**, folding that
+factor into `k = 1` would shift every key a fraction of a cent and undo the tuning —
+upper partials dying faster than the fundamental (`decay · k^-0.6`) and the whole
+note shorter as pitch rises (`max(0.32, 1.5 · (261.63/f)^0.3)` s; C8 rings ~0.4 s).
+The readout prints the sounded Hz beside the equal-temperament value so the page
+never claims a number it is not playing. Audio unlocks with a one-sample silent
+buffer on the first touch anywhere, and `play()` schedules only after `resume()`
+resolves: Safari/iOS silently drop notes scheduled into a suspended context, which
+is why an earlier build "could not play" there.
 
 Deliberately dependency-free: no abcjs, no build step — one `index.html` that draws
 its own staff in SVG and its keyboard in HTML, both driven by the same geometry.
