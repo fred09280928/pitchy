@@ -1,6 +1,6 @@
 # Pitchy — Implementation Plan
 
-Last updated: 2026-06-09
+Last updated: 2026-12-03
 
 ## Concept
 Train absolute pitch associations and master staff notation fluently — three simultaneous skills:
@@ -176,6 +176,51 @@ Color reference chord (shown as second bar on staff when toggle ON):
 
 Applied via CSS class `.pk-og-N` on `<rect>` elements inside `.pk-colors` SVG.
 Notehead colors applied via JS `setAttribute('fill', …)` after abcjs rendering.
+
+---
+
+## InstPiano — instrument reference map (`instpiano/`)
+
+Separate self-contained sub-page (like `scale/`), reached from the home card
+"🎹 Piano Note Map". Not a trainer: a reference that maps **all 88 keys** to the
+grand staff so any key can be found by eye.
+
+| Feature | Status |
+|---|---|
+| 88 keys A0–C8, 52 white + 36 black, whole range in one frame | ✅ |
+| One white key = one staff step, so every note sits on its own line/space | ✅ |
+| Ledger lines generated automatically outside both staves | ✅ |
+| Note name printed under every notehead (A0, B0, C1 … C8) | ✅ |
+| Grand-staff brace + treble/bass clefs sized from measured glyph ink | ✅ |
+| Wider gap between the two systems (extra air inserted at B3 → C4) | ✅ |
+| Octave-block colours (C–B) with 🎨 toggle, colour on by default | ✅ |
+| Slur over each octave block in that block's colour | ✅ |
+| Click/tap a key **or** a note → selects, highlights and plays | ✅ |
+| Readout: name, enharmonic, Hz, MIDI, position within the staves | ✅ |
+| Deep links `#C4`, `#F#5`, `#A0`; URL follows the selection | ✅ |
+| Colour state persisted in `localStorage` (`instpiano.paint.v1`) | ✅ |
+| Fluid layout: whole range visible ≥ ~830 px, scroll below that | ✅ |
+
+**Geometry:** pitch axis is diatonic — white key index = staff step. A0 = 0 … C8 = 51,
+line steps are odd numbers. 1 step = 8 units, staff line spacing = 16, and 26 units of
+extra air are inserted from C4 upward so the two systems read as separate staves.
+
+**Octave colours** (shared look with the Piano Key trainer, except group 6):
+
+| Group | Range | Hex |
+|---|---|---|
+| 0 | A0–B0 | `#800000` |
+| 1 | C1–B1 | `#e6194b` |
+| 2 | C2–B2 | `#f58231` |
+| 3 | C3–B3 | `#ffe119` |
+| 4 | C4–B4 | `#3cb44b` |
+| 5 | C5–B5 | `#0082c8` |
+| 6 | C6–B6 | `#00a8a8` (teal — indigo was too pale next to the key dividers) |
+| 7 | C7–B7 | `#911eb4` |
+| 8 | C8 | `#fabed4` |
+
+Deliberately dependency-free: no abcjs, no build step — one `index.html` that draws
+its own staff in SVG and its keyboard in HTML, both driven by the same geometry.
 
 ---
 

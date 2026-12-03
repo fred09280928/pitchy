@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InstPiano — 88 keys on the grand staff</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --surface: #0f3460;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --accent: #4488ff;
+    --paper: #fbfaf5;
+    --ink: #2f2f38;
+    --radius: 10px;
+    --keys: 52;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  button { font-family: inherit; }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 14px 14px 40px; }
+
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .back { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+    background: var(--surface); border: 1px solid rgba(255,255,255,.1); border-radius: 9px;
+    font-size: 1rem; color: var(--text-primary); flex: none; }
+  h1 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+  h1 small { display: block; font-size: .74rem; font-weight: 500; color: var(--text-secondary);
+    margin-top: 2px; }
+
+  /* ── readout ─────────────────────────────────────────────── */
+  .readout { display: flex; align-items: center; gap: 14px; background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius);
+    padding: 9px 14px; margin-bottom: 10px; min-height: 56px; }
+  .readout .note { font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--paper);
+    font-variant-numeric: tabular-nums; min-width: 86px; }
+  .readout .meta { font-size: .82rem; color: var(--text-secondary); line-height: 1.45; }
+  .readout .meta b { color: var(--text-primary); font-weight: 600; }
+  .readout .hint { margin-left: auto; font-size: .72rem; color: var(--text-secondary);
+    text-align: right; line-height: 1.45; }
+
+  /* ── palette ─────────────────────────────────────────────── */
+  .palette { display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    background: var(--card-bg); border: 1px solid rgba(255,255,255,.07);
+    border-radius: var(--radius); padding: 7px 12px; margin-bottom: 10px; }
+  .palette .lead { font-size: .74rem; color: var(--text-secondary); margin-right: 3px; }
+  .sw { width: 23px; height: 23px; border-radius: 7px; border: 2px solid transparent;
+    cursor: pointer; position: relative; flex: none; padding: 0; }
+  .sw b { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; font-size: 9.5px; font-weight: 800; color: rgba(20,20,25,.72); }
+  .sw.sel { border-color: #fff; transform: scale(1.1); }
+  .pl-btn { font-size: .72rem; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    background: var(--surface); color: var(--text-primary);
+    border: 1px solid rgba(255,255,255,.12); }
+  .pl-btn:hover { border-color: rgba(255,255,255,.3); }
+
+  /* ── chart ───────────────────────────────────────────────── */
+  .chart-scroll { overflow-x: auto; overflow-y: hidden; background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius);
+    padding: 8px 8px 9px; -webkit-overflow-scrolling: touch; }
+  .chart { position: relative; width: 100%; min-width: calc(70px + var(--keys) * 15px);
+    container-type: inline-size; }
+
+  svg.staff { display: block; width: 100%; height: auto; border-radius: 8px 8px 0 0; }
+  .staff-line { stroke: #8b8b7c; stroke-width: 1.1; }
+  .ledger     { stroke: #b3b3a6; stroke-width: 1.1; }
+  .octave-rule{ stroke: rgba(0,0,0,.05); stroke-width: 1; }
+  .clef       { font-family: Georgia, 'Times New Roman', serif; fill: #5f5f56; }
+  .note-fill  { fill: var(--ink); stroke: #fbfaf5; stroke-width: 1.4; }
+  .note-hl .note-fill { stroke: var(--accent); stroke-width: 2; }
+  .note-hl .ring { stroke: var(--accent); }
+  .note { cursor: pointer; }
+  .note-acc   { font: 700 12px Georgia, serif; fill: var(--ink); }
+
+  .note-name  { font: 600 10px -apple-system, sans-serif; fill: #767669;
+    paint-order: stroke; stroke: #fbfaf5; stroke-width: 2.2px; }
+
+  /* ── keyboard ────────────────────────────────────────────── */
+  .keys { position: relative; height: 168px; margin-top: -1px; touch-action: pan-x;
+    background: linear-gradient(to right, #fbfaf5 0 70px, transparent 70px); }
+  .wkey { position: absolute; bottom: 0; height: 168px; background: #f4f1e6;
+    border: 1px solid #b9b6ab; border-top: none; border-radius: 0 0 4px 4px;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding-bottom: 6px; color: #7c7c74; cursor: pointer; user-select: none;
+    font-variant-numeric: tabular-nums; }
+  .wkey b { font-size: clamp(7px, 0.8cqw, 9.5px); font-weight: 700; color: #55555c;
+    line-height: 1; }
+  .wkey span { font-size: clamp(6px, 0.67cqw, 8px); line-height: 1.1; }
+  .wkey.c-key { background: #e8e4d5; }
+  .wkey.on { box-shadow: inset 0 0 0 3px var(--accent); }
+  .wkey:active { filter: brightness(.97); }
+  .bkey { position: absolute; top: 0; height: 104px; background: #23232c;
+    border-radius: 0 0 3px 3px; box-shadow: 0 2px 3px rgba(0,0,0,.5); z-index: 2;
+    cursor: pointer; user-select: none; display: flex; align-items: flex-end;
+    justify-content: center; padding-bottom: 5px; color: #9a9aad;
+    font-size: clamp(5.5px, 0.62cqw, 7.5px); letter-spacing: -.02em; }
+  .bkey.on { box-shadow: inset 0 0 0 3px var(--accent), 0 2px 3px rgba(0,0,0,.5); }
+
+  /* ── narrow screens ──────────────────────────────────────── */
+  @media (max-width: 720px) {
+    body { overflow-x: hidden; }
+    .wrap { padding: 10px 8px 24px; }
+    h1 { font-size: .98rem; }
+    .readout { gap: 10px; padding: 8px 11px; min-height: 0; }
+    .readout .note { font-size: 1.45rem; min-width: 62px; }
+    .readout .meta { font-size: .76rem; }
+    .readout .hint { display: none; }
+    .keys, .wkey { height: 138px; }
+    .bkey { height: 86px; }
+    .chart-scroll { padding: 6px 6px 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../" title="Back to Pitchy">↩</a>
+    <h1>InstPiano <small>Every key on the grand staff — A0 to C8</small></h1>
+  </div>
+
+  <div class="readout">
+    <div class="note" id="ro-note">—</div>
+    <div class="meta" id="ro-meta">Hover or tap a key to find it on the staff.</div>
+    <div class="hint" id="ro-hint">Grand staff · 88 keys<br>white keys carry the notation</div>
+  </div>
+
+  <div class="palette" id="palette">
+    <span class="lead">Octave colour</span>
+  </div>
+
+  <div class="chart-scroll">
+    <div class="chart" id="chart">
+      <svg class="staff" id="staff"></svg>
+      <div class="keys" id="keys"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── pitch model ───────────────────────────────────────────────
+   MIDI 21 (A0) … 108 (C8).  White keys enumerate the diatonic steps
+   of the grand staff: one white key = one staff step.               */
+const LOW = 21, HIGH = 108;
+const WHITE_PC = [0, 2, 4, 5, 7, 9, 11];              // C D E F G A B
+const LETTER   = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'];
+const SHARP    = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const FLAT     = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+/* one colour per octave block C–B — the same palette the Piano Key page uses */
+const OCTAVE_COLOURS = ['#800000', '#e6194b', '#f58231', '#ffe119', '#3cb44b',
+                        '#0082c8', '#00a8a8', '#911eb4', '#fabed4'];
+
+const isWhite = m => WHITE_PC.includes(m % 12);
+const octave  = m => Math.floor(m / 12) - 1;
+const freq    = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* staff geometry: A0 = diatonic 0 … C8 = 51; lines sit on odd steps */
+const KEY_W = 22;
+const GUT   = 70;                          // left gutter: brace + clefs
+const STEP  = 8;
+const GAP   = 26;                          // extra air inserted between the two staves
+const TOP   = 44 + GAP;                    // y of diatonic 51 (C8)
+const BASS_LINES = [13, 15, 17, 19, 21];   // G2 B2 D3 F3 A3
+const TREB_LINES = [25, 27, 29, 31, 33];   // E4 G4 B4 D5 F5
+/* the two systems are drawn with a wider gap than a strictly linear axis:
+   everything from middle C upward sits GAP higher, the bass side GAP lower */
+const yOf = d => TOP + (51 - d) * STEP - (d >= 23 ? GAP : 0);
+const xOf = w => GUT + (w + 0.5) * KEY_W;
+
+/* ── key lists ──────────────────────────────────────────────── */
+const whites = [], blacks = [];
+let w = 0;
+for (let m = LOW; m <= HIGH; m++) {
+  if (isWhite(m)) { whites.push({ midi: m, w: w, d: w }); w++; }
+  else blacks.push({ midi: m, x: whites[whites.length - 1].w + 1 });
+}
+const byMidi = m => whites.find(k => k.midi === m) || blacks.find(k => k.midi === m);
+
+/* ── staff svg ──────────────────────────────────────────────── */
+const W = GUT + 52 * KEY_W, H = TOP + 51 * STEP + 34;
+const svg = document.getElementById('staff');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (n, a) => { const e = document.createElementNS(NS, n);
+  for (const k in a) e.setAttribute(k, a[k]); return e; };
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+svg.appendChild(el('rect', { x: 0, y: 0, width: W, height: H, fill: '#fbfaf5' }));
+
+/* faint line at each C, plus the octave name along the top */
+whites.filter(k => k.midi % 12 === 0).forEach(k => {
+  const y = yOf(k.d);
+  svg.appendChild(el('line', { x1: GUT, x2: W, y1: y, y2: y, class: 'octave-rule' }));
+  /* octave guide line only — the note names carry the octave reading now */
+});
+
+/* the two five-line systems */
+[...BASS_LINES, ...TREB_LINES].forEach(d =>
+  svg.appendChild(el('line', { x1: 16, x2: W, y1: yOf(d), y2: yOf(d), class: 'staff-line' })));
+
+/* grand-staff brace, treble top line → bass bottom line */
+const bTop = yOf(33), bBot = yOf(13), bMid = (bTop + bBot) / 2;
+svg.appendChild(el('path', {
+  d: `M 14 ${bTop} Q 8 ${bTop} 8 ${bTop + 10} L 8 ${bMid - 8} Q 8 ${bMid} 2 ${bMid}` +
+     ` Q 8 ${bMid} 8 ${bMid + 8} L 8 ${bBot - 10} Q 8 ${bBot} 14 ${bBot}`,
+  fill: 'none', stroke: '#6f6f62', 'stroke-width': 3.4, 'stroke-linecap': 'round',
+  'stroke-linejoin': 'round' }));
+
+/* clefs in the gutter */
+const clefG = el('text', { x: 14, y: 252, class: 'clef', 'font-size': 126 });
+clefG.textContent = '𝄞';
+const clefF = el('text', { x: 14, y: 370, class: 'clef', 'font-size': 96 });
+clefF.textContent = '𝄢';
+svg.appendChild(clefG); svg.appendChild(clefF);
+
+const ledgerLayer = el('g', {}), slurLayer = el('g', {}), noteLayer = el('g', {});
+svg.appendChild(ledgerLayer); svg.appendChild(slurLayer); svg.appendChild(noteLayer);
+
+/* ledger lines + one notehead per white key */
+const noteEls = {};
+whites.forEach(k => {
+  const x = xOf(k.w), y = yOf(k.d);
+  const inBass = k.d >= 13 && k.d <= 21, inTreb = k.d >= 25 && k.d <= 33;
+
+  if (!inBass && !inTreb) {
+    /* walk from the nearest system edge toward the note; odd steps are lines */
+    const from = k.d < 13 ? 13 : (k.d < 25 ? 21 : 33);
+    const dir  = k.d < 13 ? -1 : 1;
+    for (let dd = from + dir, guard = 0; guard < 40; dd += dir, guard++) {
+      if (dd % 2 !== 0) ledgerLayer.appendChild(
+        el('line', { x1: x - 10, x2: x + 10, y1: yOf(dd), y2: yOf(dd), class: 'ledger' }));
+      if (dd === k.d) break;
+    }
+  }
+
+  const g = el('g', { class: 'note', 'data-midi': k.midi });
+  g.appendChild(el('ellipse', { cx: x, cy: y, rx: 7.4, ry: 5.3, class: 'note-fill',
+    transform: `rotate(-14 ${x} ${y})` }));
+  /* the note name lives on the note, not on the key */
+  const name = el('text', { x: x, y: y + 12, 'text-anchor': 'middle', class: 'note-name' });
+  name.textContent = SHARP[k.midi % 12] + octave(k.midi);
+  g.appendChild(name);
+  /* transparent disc: generous hit area, and the selection ring when highlighted */
+  g.appendChild(el('circle', { cx: x, cy: y, r: 11, class: 'ring', fill: 'transparent',
+    stroke: 'none', 'stroke-width': 2 }));
+  noteLayer.appendChild(g);
+  noteEls[k.midi] = g;
+});
+
+/* ── slurs ──────────────────────────────────────────────────────
+   One curve over each octave block, C to B, in the colour of that
+   octave: it groups the notes the way the octave palette does.      */
+const octaveRuns = {};
+whites.forEach(k => { (octaveRuns[octave(k.midi)] = octaveRuns[octave(k.midi)] || []).push(k); });
+Object.keys(octaveRuns).forEach(o => {
+  const run = octaveRuns[o];
+  if (run.length < 2) return;                     // octave 8 holds only C8
+  const a = run[0], b = run[run.length - 1];
+  const x1 = xOf(a.w), x2 = xOf(b.w);
+  const y1 = yOf(a.d) - 8, y2 = yOf(b.d) - 8;
+  slurLayer.appendChild(el('path', {
+    d: `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${(y1 + y2) / 2 - 30} ${x2} ${y2}`,
+    fill: 'none',
+    stroke: OCTAVE_COLOURS[o] || '#999',
+    'stroke-width': 2.2,
+    'stroke-linecap': 'round',
+    opacity: .85,
+    class: 'slur',
+    'data-octave': o,
+    'data-colour': OCTAVE_COLOURS[o] || '#999'
+  }));
+});
+
+/* ── keyboard ───────────────────────────────────────────────── */
+const keysEl = document.getElementById('keys');
+keysEl.style.width = '100%';
+
+whites.forEach(k => {
+  const d = document.createElement('div');
+  d.className = 'wkey' + (k.midi % 12 === 0 ? ' c-key' : '');
+  d.style.cssText = `left:calc(${GUT}px + ${k.w} * (100% - ${GUT}px) / 52);` +
+    `width:calc((100% - ${GUT}px) / 52)`;
+  d.innerHTML = '';                             /* names sit on the notes */
+  d.dataset.midi = k.midi;
+  keysEl.appendChild(d);
+  k.node = d;
+});
+blacks.forEach(k => {
+  const d = document.createElement('div');
+  d.className = 'bkey';
+  d.style.cssText = `left:calc(${GUT}px + ${k.x - 0.32} * (100% - ${GUT}px) / 52);` +
+    `width:calc(0.64 * (100% - ${GUT}px) / 52)`;
+  d.textContent = '';                              /* ditto for the black keys */
+  d.dataset.midi = k.midi;
+  keysEl.appendChild(d);
+  k.node = d;
+});
+
+/* ── palette ────────────────────────────────────────────────────
+   Colours run in octave blocks, C to B, the way the Piano Key page
+   does it: one hue per octave. Picking an octave paints its twelve
+   keys and the twelve notes they are written as.                    */
+const paint = new Map();                 // key midi -> colour
+const notePaint = new Map();             // white note midi -> fill colour
+const STORE = 'instpiano.paint.v1';      // remembered across reloads
+const paletteEl = document.getElementById('palette');
+const hintEl = document.getElementById('ro-hint');
+let coloursOn = true;                    // colour is the default view
+
+function paintKey(m, colour) {
+  if (colour) paint.set(m, colour); else paint.delete(m);
+  const k = byMidi(m);
+  if (k) {
+    const c = paint.get(m);
+    k.node.style.background = c || '';
+    if (c) {
+      const rgb = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
+      const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      const lab = lum > 0.62 ? '#2b2b33' : '#fff';
+      k.node.style.color = lab;
+      k.node.querySelectorAll('b, span').forEach(t => t.style.color = lab);
+      /* a black key keeps a dark wash so it still reads as a black key */
+      k.node.style.backgroundImage = isWhite(m) ? ''
+        : 'linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.52))';
+    } else {
+      k.node.style.color = '';
+      k.node.style.backgroundImage = '';
+      k.node.querySelectorAll('b, span').forEach(t => t.style.color = '');
+    }
+  }
+  const target = isWhite(m) ? m : m - 1;   // the white note this pitch is written on
+  if (colour) notePaint.set(target, colour); else notePaint.delete(target);
+  const g = noteEls[target];
+  if (!g) return;
+  g.querySelector('.note-fill').style.fill = notePaint.get(target) || '';
+}
+
+function paintOctave(o, colour) {
+  const lo = Math.max(LOW, (o + 1) * 12), hi = Math.min(HIGH, (o + 1) * 12 + 11);
+  for (let m = lo; m <= hi; m++) paintKey(m, colour);
+}
+
+/* ── colour on / off ──────────────────────────────────────────── */
+const btnColour = document.createElement('button');
+btnColour.className = 'pl-btn pl-icon';
+btnColour.textContent = '🎨';
+btnColour.title = 'Colour on / off';
+
+function paintSlurs(on) {
+  document.querySelectorAll('.slur').forEach(p => {
+    p.setAttribute('stroke', on ? (p.dataset.colour || '#999') : '#b3b3a6');
+    p.setAttribute('opacity', on ? .85 : .9);
+  });
+}
+
+function setColours(on) {
+  coloursOn = on;
+  if (on) OCTAVE_COLOURS.forEach((c, o) => paintOctave(o, c));
+  else { for (let m = LOW; m <= HIGH; m++) paintKey(m, null); }
+  btnColour.classList.toggle('on', on);
+  paintSlurs(on);
+  if (!on) paletteEl.querySelectorAll('.sw').forEach(x => x.classList.remove('sel'));
+  hintEl.innerHTML = on
+    ? 'Grand staff · 88 keys<br>octave colours on'
+    : 'Grand staff · 88 keys<br>colours off — 🎨 to bring them back';
+  savePaint();
+}
+
+btnColour.onclick = () => setColours(!coloursOn);
+
+/* ── one colour per octave, C to B ───────────────────────────── */
+OCTAVE_COLOURS.forEach((colour, o) => {
+  const b = document.createElement('button');
+  b.className = 'sw';
+  b.style.background = colour;
+  b.dataset.octave = o;
+  b.innerHTML = `<b>${o}</b>`;
+  b.title = `Octave ${o} — C${o} to B${o}`;
+  b.onclick = () => {
+    paintOctave(o, colour);
+    coloursOn = true;
+    btnColour.classList.add('on');
+    paletteEl.querySelectorAll('.sw').forEach(x =>
+      x.classList.toggle('sel', +x.dataset.octave === o));
+    hintEl.innerHTML = `Octave ${o} painted<br>C${o} – B${o}`;
+    savePaint();
+  };
+  paletteEl.appendChild(b);
+});
+
+const btnClear = document.createElement('button');
+btnClear.className = 'pl-btn';
+btnClear.textContent = 'Clear';
+btnClear.onclick = () => setColours(false);
+paletteEl.appendChild(btnClear);
+paletteEl.appendChild(btnColour);
+
+function savePaint() {
+  try {
+    const o = {};
+    paint.forEach((c, m) => { o[m] = c; });
+    localStorage.setItem(STORE, JSON.stringify({ on: coloursOn, map: o }));
+  } catch (e) { /* private mode / no storage: colours still work this session */ }
+}
+
+function loadPaint() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+  if (!saved) { setColours(true); return; }          // first visit: colour on
+  if (saved.on) {
+    const map = saved.map || {};
+    Object.keys(map).forEach(m => paintKey(+m, map[m]));
+    coloursOn = true;
+    btnColour.classList.add('on');
+    paintSlurs(true);
+  } else {
+    coloursOn = false;
+    btnColour.classList.remove('on');
+    paintSlurs(false);
+    hintEl.innerHTML = 'Grand staff · 88 keys<br>colours off — 🎨 to bring them back';
+  }
+}
+
+/* ── selection + sound ──────────────────────────────────────── */
+let current = null;
+const roNote = document.getElementById('ro-note');
+const roMeta = document.getElementById('ro-meta');
+
+function select(m) {
+  if (current !== null) {
+    const prev = byMidi(current);
+    prev && prev.node.classList.remove('on');
+    const g0 = noteEls[current]; g0 && g0.classList.remove('note-hl');
+  }
+  current = m;
+  history.replaceState(null, '', '#' + SHARP[m % 12].replace('♯', '#') + octave(m));
+  const k = byMidi(m);
+  k && k.node.classList.add('on');
+
+  /* a black key has no staff step of its own: it shares the lower key's
+     step and is written with a sharp there */
+  const target = isWhite(m) ? m : m - 1;
+  const g = noteEls[target];
+  if (g) {
+    g.classList.add('note-hl');
+    let acc = g.querySelector('.note-acc');
+    if (!isWhite(m)) {
+      if (!acc) { acc = el('text', { class: 'note-acc', 'text-anchor': 'end' }); g.appendChild(acc); }
+      const tk = byMidi(target);
+      acc.setAttribute('x', xOf(tk.w) - 10);
+      acc.setAttribute('y', yOf(tk.d) + 4.5);
+      acc.textContent = '♯';
+    } else if (acc) acc.remove();
+  }
+
+  const sharp = !isWhite(m), pc = m % 12, o = octave(m);
+  const step = whites.find(x => x.midi === target).d;
+  const place = step < 13 ? 'below the bass staff (ledger lines)'
+    : step <= 21 ? 'on the bass staff'
+    : step < 25 ? 'between the staves'
+    : step <= 33 ? 'on the treble staff'
+    : 'above the treble staff (ledger lines)';
+  roNote.textContent = SHARP[pc] + o;
+  roMeta.innerHTML =
+    `<b>${sharp ? SHARP[pc] + ' / ' + FLAT[pc] : SHARP[pc]}${o}</b>` +
+    (pc === 0 && !sharp ? ' · middle C' : '') +
+    `<br>${freq(m).toFixed(2)} Hz · MIDI ${m} · ` +
+    (sharp ? `black key — written as ♯ on the ${SHARP[(m - 1) % 12]}${octave(m - 1)} step, ${place}`
+           : `white key — ${place}`);
+}
+
+let ctx = null;
+function play(m) {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  const t = ctx.currentTime, f = freq(m);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(.2, t + .012);
+  g.gain.exponentialRampToValueAtTime(.0006, t + 1.1);
+  g.connect(ctx.destination);
+  [[1, 1], [2, .33], [3, .11]].forEach(([mult, amp]) => {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f * mult; og.gain.value = amp;
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.2);
+  });
+}
+
+function reveal(k) {
+  const sc = document.querySelector('.chart-scroll');
+  if (sc.scrollWidth <= sc.clientWidth + 2 || !k) return;   // nothing to scroll
+  const left = k.node.offsetLeft, wd = k.node.offsetWidth;
+  if (left < sc.scrollLeft || left + wd > sc.scrollLeft + sc.clientWidth) {
+    sc.scrollTo({ left: left - sc.clientWidth / 2 + wd / 2, behavior: 'auto' });
+  }
+}
+
+function hit(e) {
+  const t = e.target.closest('[data-midi]');
+  if (!t) return;
+  const m = +t.dataset.midi;
+  select(m);
+  if (e.type === 'pointerdown') { play(m); reveal(byMidi(m)); }
+}
+function noteHit(e) {
+  const t = e.target.closest('[data-midi]');
+  if (!t) return;
+  e.preventDefault();
+  const m = +t.dataset.midi;
+  select(m);
+  if (e.type === 'pointerdown') play(m);
+}
+keysEl.addEventListener('pointerdown', hit);
+keysEl.addEventListener('pointerover', e => { if (e.buttons === 0) hit(e); });
+noteLayer.addEventListener('pointerdown', noteHit);
+noteLayer.addEventListener('pointerover', e => { if (e.buttons === 0) noteHit(e); });
+
+/* ── deep link: #A0, #F#5, #Bb3 ─────────────────────────────── */
+function midiFromHash() {
+  const m = location.hash.match(/^#([A-Ga-g])([#♯b♭]?)(-?\d+)$/);
+  if (!m) return null;
+  const base = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[m[1].toLowerCase()];
+  const acc = m[2] === '#' || m[2] === '♯' ? 1 : (m[2] === 'b' || m[2] === '♭' ? -1 : 0);
+  return (+m[3] + 1) * 12 + base + acc;
+}
+
+loadPaint();
+
+const fromHash = midiFromHash();
+select(fromHash !== null && fromHash >= LOW && fromHash <= HIGH ? fromHash : 60);
+/* the chart starts at the lowest key; tapping a key scrolls it into view */
+
+addEventListener('hashchange', () => {
+  const n = midiFromHash();
+  if (n !== null && n >= LOW && n <= HIGH) select(n);
+});
+</script>
+</body>
+</html>
