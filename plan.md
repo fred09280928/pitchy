@@ -200,6 +200,7 @@ grand staff so any key can be found by eye.
 | Deep links `#C4`, `#F#5`, `#A0`; URL follows the selection | ✅ |
 | Colour state persisted in `localStorage` (`instpiano.paint.v1`) | ✅ |
 | Fluid layout: whole range visible ≥ ~830 px, scroll below that | ✅ |
+| "Facts About Piano" notes below the keyboard (9 bullets, left-aligned) | ✅ |
 
 **Geometry:** pitch axis is diatonic — white key index = staff step. A0 = 0 … C8 = 51,
 line steps are odd numbers. 1 step = 8 units, staff line spacing = 16, and 26 units of
