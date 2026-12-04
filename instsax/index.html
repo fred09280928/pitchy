@@ -68,6 +68,9 @@
   .nh{fill:var(--ink);stroke:var(--paper);stroke-width:1.2}
   .nametag{font:600 8px -apple-system,sans-serif;fill:#63636e}
   .acc{font:700 10px Georgia,serif;fill:#2f2f38;text-anchor:middle}
+  /* octave colours: one hue per octave, alternating, so a repeated octave is obvious */
+  .nh.o0{fill:#2f6fa8}   .nametag.o0{fill:#2f6fa8}   .acc.o0{fill:#2f6fa8}
+  .nh.o1{fill:#b0552f}   .nametag.o1{fill:#b0552f}   .acc.o1{fill:#b0552f}
   .rangetools{display:flex;align-items:center;gap:6px;margin:2px 0 10px}
   .rangetools button{font-size:.76rem;padding:5px 12px;border-radius:7px;cursor:pointer;
     background:#101a30;color:var(--text-secondary);border:1px solid rgba(255,255,255,.12)}
@@ -374,9 +377,10 @@ function renderRange(){
       out += `<line class="ledger" x1="${x - 7}" x2="${x + 7}" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
     const nm = nameOf(m);
     const acc = /♯/.test(nm) ? '♯' : /♭/.test(nm) ? '♭' : '';
-    if (acc) out += `<text class="acc" x="${x - 9}" y="${y + 3.4}">${acc}</text>`;
-    out += `<ellipse class="nh" cx="${x}" cy="${y}" rx="5.2" ry="3.9"/>`;
-    out += `<text class="nametag" x="${x}" y="${BOT + 34}" text-anchor="middle">${nm}</text>`;
+    const oc = ((Math.floor(m / 12) - 1) % 2 + 2) % 2;          // octave parity → hue
+    if (acc) out += `<text class="acc o${oc}" x="${x - 9}" y="${y + 3.4}">${acc}</text>`;
+    out += `<ellipse class="nh o${oc}" cx="${x}" cy="${y}" rx="5.2" ry="3.9" data-midi="${m}"/>`;
+    out += `<text class="nametag o${oc}" x="${x}" y="${BOT + 34}" text-anchor="middle">${nm}</text>`;
   });
 
   box.innerHTML = out;

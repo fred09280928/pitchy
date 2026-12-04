@@ -475,6 +475,11 @@ the page says so.
   put every E♭, A♭, B♭ and every B one step off; the range staff now checks B3 one half-step
   under C4 and B3→B4 at exactly seven steps.
 
+- *Octave colours:* notehead, accidental and name take one of two hues by **octave parity** —
+  even octaves `#2f6fa8`, odd `#b0552f` — so the range's two complete octaves (C4–B4 blue,
+  C5–B5 rust) stand apart and the partial octaves at either end join their own octave
+  (B3 rust, C6–F6 blue). Parity, not a per-section assignment: it survives a natural/chromatic
+  switch, the baritone's extra low A, and any future range change without a new mapping.
 - *Range staff:* one treble staff, every note drawn as a notehead with its accidental and name
   underneath. Natural mode drops the accidentals (19 notes: B3–F6); chromatic mode draws all 33
   (34 on baritone, which starts at A3). The note count is printed beside the switch, so the mode
