@@ -296,9 +296,23 @@ exercises · all-four comparison views.
    switch: naturals only, or every semitone. The earlier concert staff (treble for soprano,
    grand staff for the rest) was built and then **removed at the user's request**; concert
    pitch now appears only in the transposition section and each chart row's readout.
-4. **Fingering = one vertical column** (octave/thumb, left hand, rule, right hand, pinky
-   block), side keys as small circles beside the column, **binary** filled/hollow, every key
-   labelled, the written note drawn on a staff beside it, click to hear.
+4. **Fingering = two rows, one column per pitch class** (revised by the user 2026-12-04; the
+   labelled 33-row stack is gone). The grid is the range laid left to right with the two
+   complete octaves **stacked**: octave 4 on top, octave 5 below it, so **C4 sits over C5**, D4
+   over D5, and a column is one pitch class. Notes below C4 (B3, and the baritone's A3) hang to
+   the left of the block; notes above B5 (C6…F♯6) continue to the right of it on the second row.
+   That is the range's own shape, so nothing is invented and nothing is dropped.
+   - The diagram per cell is the same key layout as before — octave/thumb, palm keys, 1-2-3 left,
+     1-2-3 right, side keys, pinky row — drawn **without key labels**, because a 42 px cell in
+     chromatic mode (21 columns) cannot hold text. Filled = pressed, hollow = open, binary.
+     The user chose this over keeping a labelled duplicate: one screen beats per-key text.
+   - Cell count must equal the range's note count (19/33, 20/34 on baritone), and C4/C5 must
+     report the same `grid-column-start` in every sax/mode — assert both, not the picture.
+   - Column width `minmax(40px, 1fr)`: chromatic 21 columns fill a 924 px grid at 1100 px wide;
+     narrower screens scroll the grid horizontally rather than wrapping, because wrapping breaks
+     the column alignment that is the whole point.
+   - Note names keep the octave hues from the range staff (even blue, odd rust); clicking a cell
+     plays its concert pitch.
 5. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯) — with accidental
    counts and the rule stated as words the page explains, including the respell convention:
    **a written signature beyond 7♯ is spelled as its enharmonic flat key** (8♯ → 4♭, 9♯ → 3♭),

@@ -78,30 +78,24 @@
   .rn-count{font-size:.72rem;color:var(--text-secondary);margin-left:4px}
   .span-line{stroke:#c9c4b6;stroke-width:1.4;stroke-dasharray:4 3}
 
-  /* fingering chart */
-  .chart-scroll{max-height:80vh;overflow:auto;border:1px solid rgba(255,255,255,.07);
-    border-radius:8px;background:#101a30;-webkit-overflow-scrolling:touch}
-  .chart{min-width:560px}
-  .octhead{position:sticky;top:0;z-index:3;background:#0d1526;border-bottom:1px solid rgba(255,255,255,.07);
-    padding:5px 12px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#8fa0bb}
-  .row{display:flex;align-items:center;gap:14px;padding:6px 12px;max-width:790px;border-bottom:1px solid rgba(255,255,255,.05);
-    cursor:pointer}
-  .row:hover{background:rgba(68,136,255,.08)}
-  .row.playing{background:rgba(68,136,255,.16)}
-  .rname{flex:none;width:56px;font-size:.95rem;font-weight:700;color:var(--paper);font-variant-numeric:tabular-nums}
-  .rname span{display:block;font-size:.62rem;font-weight:500;color:var(--text-secondary)}
-  svg.rstaff{flex:none;width:128px;height:92px;background:var(--paper);border-radius:6px}
-  svg.rkeys{flex:none;width:200px;height:224px}
-  .rconcert{flex:1 1 auto;min-width:78px;font-size:.8rem;color:var(--text-secondary);line-height:1.4}
-  .rconcert b{display:block;font-size:.95rem;color:var(--paper);font-weight:700}
-  .rkeys circle,.rkeys rect{stroke-width:1.6}
-  .k-main{stroke:#7f8aa0}
-  .k-side{stroke:#9aa6bb}
+  /* fingering grid — every note of the range, the two octaves aligned */
+  .chart-scroll{overflow-x:auto;border:1px solid rgba(255,255,255,.07);border-radius:8px;
+    background:#101a30;padding:9px 8px;-webkit-overflow-scrolling:touch}
+  .finggrid{display:grid;column-gap:2px;row-gap:9px;justify-content:start}
+  .fcell{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px;
+    border-radius:6px;cursor:pointer}
+  .fcell:hover{background:rgba(68,136,255,.10)}
+  .fcell.playing{background:rgba(68,136,255,.22)}
+  svg.fkey{display:block;width:100%;max-width:66px;height:auto}
+  .fname{font-size:.68rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .fname.o0{color:#7fb2e8}  .fname.o1{color:#e8916b}
+  .fkey circle{stroke-width:1.5}
+  .k-main{stroke:#93a1b8}
+  .k-side{stroke:#a9b6ca}
   .k-on.k-main{fill:#4488ff;stroke:#8fb4ff}
   .k-on.k-side{fill:#4488ff;stroke:#8fb4ff}
-  .k-off{fill:rgba(255,255,255,.04)}
-  .klabel{font:700 8px -apple-system,sans-serif;fill:#c8d3e6;text-anchor:middle;dominant-baseline:central}
-  .k-on + .klabel,.k-on .klabel{fill:#fff}
+  .k-off{fill:rgba(255,255,255,.07)}
+  .krule{stroke:rgba(255,255,255,.22);stroke-width:1.4}
   .krule{stroke:rgba(255,255,255,.16);stroke-width:1}
 
   /* tables */
@@ -155,8 +149,8 @@
     </div>
     <svg class="staff rangestaff" id="writtenStaff" viewBox="0 0 960 210" preserveAspectRatio="xMinYMid meet"></svg>
 
-    <h2 class="tight">Fingering chart <span class="h">33 rows · 34 on baritone · low B♭ first</span></h2>
-    <div class="chart-scroll"><div class="chart" id="chart"></div></div>
+    <h2 class="tight">Fingering chart <span class="h">two octaves stacked — C4 sits over C5, D4 over D5</span></h2>
+    <div class="chart-scroll"><div class="finggrid" id="fingGrid"></div></div>
     <p class="note-line" id="chartNote"></p>
   </section>
 
@@ -292,20 +286,17 @@ const SPACE = 9, HALF = SPACE / 2;
 const TREBLE_BOTTOM = 30, BASS_BOTTOM = 18;   // diatonic index of the bottom line
 
 /* ── key column ─────────────────────────────────────────────────────────── */
-function keyColumn(pressed){
+function keyMini(pressed){
   const on = new Set(pressed);
   let out = `<line class="krule" x1="80" x2="120" y1="122" y2="122"/>`;
-  for (const [id, k] of Object.entries(KEYS)){
-    const filled = on.has(id);
-    out += `<circle class="${filled ? 'k-on' : 'k-off'} ${k.side ? 'k-side' : 'k-main'}" cx="${k.x}" cy="${k.y}" r="${k.r}"/>`;
-    out += `<text class="klabel" x="${k.x}" y="${k.y + 0.5}" style="font-size:${k.r > 9 ? 10 : 7}px;fill:${filled ? '#fff' : '#c8d3e6'}">${k.label}</text>`;
-  }
+  for (const [id, k] of Object.entries(KEYS))
+    out += `<circle class="${on.has(id) ? 'k-on' : 'k-off'} ${k.side ? 'k-side' : 'k-main'}"
+                    cx="${k.x}" cy="${k.y}" r="${k.r}"/>`;
   return out;
 }
 
 /* ── render ─────────────────────────────────────────────────────────────── */
 let current = 'alto';
-const writtenLow = 58, writtenHigh = 90;
 
 function sax(){ return SAXES.find(s => s.id === current); }
 
@@ -389,59 +380,53 @@ function renderRange(){
     `${midis.length} notes · ${rangeMode === 'natural' ? 'naturals only' : 'every semitone'}`;
 }
 
-function miniStaff(midi){
-  const d = diatonic(midi);
-  const TOP = 26, GAP = 7, BOT = TOP + 4 * GAP;   // bottom line = E4 (d 30)
-  const yOf = dd => BOT - (dd - 30) * (GAP / 2);
-  let out = '';
-  for (let i = 0; i < 5; i++){
-    const y = TOP + i * GAP;
-    out += `<line class="staff-line" x1="0" x2="128" y1="${y}" y2="${y}"/>`;
-  }
-  const miniF = GAP * 6.9;                       // ≈ 5 staff spaces of ink at this size
-  out += `<text class="clef" x="2" y="${yOf(32) + 0.233 * miniF}" font-size="${miniF.toFixed(1)}">𝄞</text>`;
-  for (let sp = 28; sp >= d; sp -= 2)
-    out += `<line class="ledger" x1="52" x2="72" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
-  for (let sp = 40; sp <= d; sp += 2)
-    out += `<line class="ledger" x1="52" x2="72" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
-  const acc = /♯/.test(FINGERING[midi].name) ? '♯' : /♭/.test(FINGERING[midi].name) ? '♭' : '';
-  if (acc) out += `<text class="nametag" x="44" y="${yOf(d) + 3.5}">${acc}</text>`;
-  out += `<ellipse class="nh" cx="62" cy="${yOf(d)}" rx="4.8" ry="3.6"/>`;
-  return out;
-}
+const octOf = m => Math.floor(m / 12) - 1;
+const pcOf  = m => ((m % 12) + 12) % 12;
 
-function renderChart(){
+/* Two rows: the octave holding C4 on top, the octave above it below, so a pitch class
+   sits in one column across both octaves. Notes below C4 hang to the left of the block,
+   notes above the upper octave continue to the right — the shape the range makes. */
+function renderFingering(){
   const s = sax();
-  const rows = Object.keys(FINGERING).map(Number)
-    .filter(m => m >= writtenLow || (m === 57 && s.id === 'baritone'))
-    .sort((a, b) => a - b);
-  let html = '', lastOct = null;
-  for (const m of rows){
-    const row = FINGERING[m];
-    const oct = Math.floor(m / 12) - 1;
-    if (oct !== lastOct){
-      html += `<div class="octhead">written octave ${oct}</div>`;
-      lastOct = oct;
-    }
-    const concert = m + s.delta;
-    html += `<div class="row" data-midi="${m}">
-      <div class="rname">${row.name}<span>${m}</span></div>
-      <svg class="rstaff" viewBox="0 0 128 92">${miniStaff(m)}</svg>
-      <svg class="rkeys" viewBox="0 0 200 224">${keyColumn(row.keys)}</svg>
-      <div class="rconcert"><b>${nameOf(concert, 1)}</b>sounds · MIDI ${concert}</div>
+  const midis = rangeNotes();
+  const low  = midis.filter(m => octOf(m) < 4);
+  const mid  = midis.filter(m => octOf(m) === 4);
+  const high = midis.filter(m => octOf(m) === 5);
+  const top  = midis.filter(m => octOf(m) > 5);
+
+  const pcs = mid.map(pcOf);                       // pitch classes of the complete lower octave
+  const cols = [];
+  low.forEach(m => cols.push({ m, col: low.indexOf(m), row: 1 }));
+  mid.forEach(m => cols.push({ m, col: low.length + pcs.indexOf(pcOf(m)), row: 1 }));
+  high.forEach(m => {
+    const i = pcs.indexOf(pcOf(m));
+    cols.push({ m, col: i < 0 ? low.length + pcs.length + top.length + 1 : low.length + i, row: 2 });
+  });
+  top.forEach((m, i) => cols.push({ m, col: low.length + pcs.length + i, row: 2 }));
+
+  const nCols = Math.max(...cols.map(c => c.col)) + 1;
+  const grid = document.getElementById('fingGrid');
+  grid.style.gridTemplateColumns = `repeat(${nCols}, minmax(40px, 1fr))`;
+  grid.innerHTML = cols.map(({ m, col, row }) => {
+    const f = FINGERING[m], oc = (octOf(m) % 2 + 2) % 2;
+    return `<div class="fcell" style="grid-column:${col + 1};grid-row:${row}" data-midi="${m}"
+                 title="${f.name} · sounds ${nameOf(m + s.delta, 1)}">
+      <svg class="fkey" viewBox="16 0 138 216">${keyMini(f.keys)}</svg>
+      <span class="fname o${oc}">${f.name}</span>
     </div>`;
-  }
-  document.getElementById('chart').innerHTML = html;
-  document.querySelectorAll('.row').forEach(r =>
-    r.addEventListener('click', () => {
-      play(Number(r.dataset.midi) + sax().delta);
-      r.classList.add('playing');
-      setTimeout(() => r.classList.remove('playing'), 380);
+  }).join('');
+
+  grid.querySelectorAll('.fcell').forEach(c =>
+    c.addEventListener('click', () => {
+      play(Number(c.dataset.midi) + sax().delta);
+      c.classList.add('playing');
+      setTimeout(() => c.classList.remove('playing'), 380);
     }));
+
   document.getElementById('chartNote').innerHTML =
-    `${rows.length} rows · filled key = pressed, hollow = open · ` +
+    `${midis.length} notes · filled key = pressed, hollow = open · ` +
     (s.id === 'baritone'
-      ? 'the low A row only applies if your baritone has the low-A key; F♯6 needs the high F♯ key.'
+      ? 'the low A only applies if your baritone has the low-A key; F♯6 needs the high F♯ key.'
       : 'F♯6 needs the high F♯ key — student horns stop at F.');
 }
 
@@ -565,6 +550,7 @@ function renderRangeTools(){
       rangeMode = b.dataset.mode;
       document.querySelectorAll('#rangeTools button').forEach(x => x.classList.toggle('on', x === b));
       renderRange();
+      renderFingering();
     }));
 }
 function render(){
@@ -572,7 +558,7 @@ function render(){
   renderReadout();
   renderRangeTools();
   renderRange();
-  renderChart();
+  renderFingering();
   renderTranspose();
   renderReeds();
   renderBasics();
