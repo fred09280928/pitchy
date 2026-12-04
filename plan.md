@@ -31,14 +31,23 @@ Pitchy/
 │   └── style.css         # Dark theme, responsive, abcjs + piano + button styles
 ├── scale/                # Sub-page: key-signature chart
 ├── instpiano/            # Sub-page: 88 keys on the grand staff
-├── instsax/              # Sub-page: saxophone reference (planned)
+├── instsax/              # Sub-page: saxophone reference
+│   └── img/              # four instrument photographs (CC BY-SA 4.0)
 └── js/
-    ├── abcjs-basic-min.js   # v6.4.3 (ABC → SVG)
-    ├── abcjs-min.js         # Full build (unused, kept for reference)
+    ├── abcjs-basic-min.js   # v6.4.3 (ABC → SVG) — THE ONLY COPY, shared by every page
     ├── audio.js             # Module: playNote(), noteColorMap, notePersonality (legacy)
     ├── staff.js             # Module: Canvas staff drawing (legacy, replaced by abcjs)
     └── app.js               # Module: SPA hash routing, localStorage persistence
 ```
+
+**One vendored library, one location.** Every page that engraves loads
+`js/abcjs-basic-min.js` — the home page as `js/…`, sub-pages as `../js/…`. Relative paths
+only: the site publishes as a GitHub *project* page under `/pitchy/`, so a root-absolute
+`/js/…` would resolve above the site and 404. Never copy the library into an app folder —
+three byte-identical copies had accumulated (home, `scale/`, `instsax/`) and the next version
+bump would have upgraded one and silently left two behind. The cost is that app folders are
+not standalone: they depend on the parent, which is correct because the repo publishes as a
+single site. Page-specific assets stay in their page folder (`instsax/img/`).
 
 ## Module Navigation
 
