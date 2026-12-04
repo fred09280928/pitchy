@@ -626,10 +626,15 @@ async function play(midi){
 }
 
 /* ── the whole chart, low to high ────────────────────────────────────────── */
+/* The highlight must not be driven by timers: notes are scheduled on the audio clock and
+   come out of the speaker later still, so a wall-clock timer drifts against both. Instead
+   ask the context where playback actually is — getOutputTimestamp() reports the context
+   time of the sample leaving the device right now — and light whichever note owns that
+   instant. Nothing can go out of step because there is only one clock. */
 let scaleRun = null;
 function stopScale(){
   if (!scaleRun) return;
-  scaleRun.timers.forEach(clearTimeout);
+  cancelAnimationFrame(scaleRun.raf);
   scaleRun.cells.forEach(c => c.classList.remove('playing'));
   scaleRun = null;
   const b = document.getElementById('playScale');
@@ -642,25 +647,41 @@ async function playScale(){
   if (!midis.length) return;
   const cells = [...document.querySelectorAll('#fingGrid .fcell')];
   const c = audioCtx();
-  /* schedule only once the clock runs, or every note lands at the same instant — but never wait
-     on resume() forever: blocked autoplay leaves that promise pending and the chart would look dead */
+  /* never wait on resume() forever: blocked autoplay leaves that promise pending */
   if (c.state === 'suspended'){
     try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) {}
   }
-  const beat = 0.42, lead = 0.1, t0 = c.currentTime + lead, timers = [];
-  midis.forEach((m, i) => {
-    toneAt(m + s.delta, t0 + i * beat, beat * 0.85);   // concert pitch, like a cell tap
-    const cell = cells.find(x => Number(x.dataset.midi) === m);
-    timers.push(setTimeout(() => {
-      cells.forEach(x => x.classList.remove('playing'));
-      if (cell) cell.classList.add('playing');
-    }, lead * 1000 + i * beat * 1000));
-  });
-  timers.push(setTimeout(stopScale, lead * 1000 + midis.length * beat * 1000 + 150));
-  scaleRun = { timers, cells };
+  const beat = 0.42, lead = 0.12;
+  const t0 = c.currentTime + lead;
+  const times = midis.map((m, i) => t0 + i * beat);
+  midis.forEach((m, i) => toneAt(m + s.delta, times[i], beat * 0.85));   // concert pitch
+  const byMidi = new Map(cells.map(x => [Number(x.dataset.midi), x]));
+  const run = { cells, times, active: -2, raf: 0 };
+  scaleRun = run;
   const b = document.getElementById('playScale');
   b.classList.add('on');
   b.textContent = '■ Stop';
+
+  const heard = () => {                              // context time the listener is hearing
+    const ts = c.getOutputTimestamp ? c.getOutputTimestamp() : null;
+    if (ts && ts.performanceTime != null && ts.contextTime > 0)
+      return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+    return c.currentTime - (c.outputLatency || 0);   // fallback for browsers without it
+  };
+  const tick = () => {
+    if (scaleRun !== run) return;
+    const pos = heard();
+    let a = -1;
+    for (let i = 0; i < times.length; i++){ if (pos >= times[i]) a = i; else break; }
+    if (a !== run.active){
+      run.active = a;
+      cells.forEach(x => x.classList.remove('playing'));
+      if (a >= 0){ const cell = byMidi.get(midis[a]); if (cell) cell.classList.add('playing'); }
+    }
+    if (pos > times[times.length - 1] + beat){ stopScale(); return; }
+    run.raf = requestAnimationFrame(tick);
+  };
+  run.raf = requestAnimationFrame(tick);
 }
 
 /* ── boot ───────────────────────────────────────────────────────────────── */
