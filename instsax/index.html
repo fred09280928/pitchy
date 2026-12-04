@@ -35,6 +35,22 @@
   .seg .sb-art img{display:block;width:auto;max-width:100%}
   .seg button.on{background:var(--surface);border-color:var(--accent)}
   .seg button.on .sb-tr{color:#cfe0ff}
+  /* key-signature matrix: one column per concert key, one row per instrument */
+  .ks-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .kstbl{border-collapse:separate;border-spacing:3px;width:100%;min-width:860px;margin-top:6px;
+    table-layout:fixed}
+  .kstbl th{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);
+    text-align:left;padding:2px 6px 2px 2px;white-space:nowrap;width:88px}
+  .kstbl td{padding:0;text-align:center;vertical-align:top}
+  .kstbl svg.ks{display:block;width:100%;height:auto;background:var(--paper);border-radius:5px}
+  .kstbl .ksname{display:block;font-size:.72rem;font-weight:700;color:var(--paper);
+    margin-top:3px;line-height:1.1}
+  .kstbl tr.on th{color:var(--major)}          /* the row for the selected instrument */
+  .kstbl tr.on td{background:rgba(68,136,255,.05)}
+  .ks-line{stroke:#8b8b7c;stroke-width:1}
+  .ks-clef{font-family:Georgia,'Times New Roman',serif;fill:#5f5f56}
+  .ks-acc{font:700 12.5px Georgia,'Times New Roman',serif;fill:#2f2f38;text-anchor:middle}
+
   .credit{font-size:.7rem;line-height:1.7;color:var(--text-secondary);margin:2px 2px 22px;max-width:900px}
   .credit a{color:#8fb6f0}
   @media (max-width:600px){ .seg{grid-template-columns:repeat(2,1fr)} }
@@ -166,6 +182,9 @@
     <h2>Transposition <span class="h">concert key → what this sax reads</span></h2>
     <table class="tbl" id="tbl"></table>
     <p class="note-line" id="tblNote"></p>
+
+    <div class="ks-scroll"><table class="kstbl" id="ksTbl"></table></div>
+    <p class="note-line" id="ksNote"></p>
   </section>
 
   <section class="card" id="reeds">
@@ -459,6 +478,32 @@ function renderFingering(){
       : 'F♯6 needs the high F♯ key — student horns stop at F.');
 }
 
+/* ── key signatures ─────────────────────────────────────────────────────── */
+/* Treble positions, in the order the accidentals are written: sharps F♯ C♯ G♯ D♯ A♯ E♯ B♯,
+   flats B♭ E♭ A♭ D♭ G♭ C♭ F♭. Values are diatonic steps with E4 = 30 (bottom line). */
+const SHARP_STEPS = [38, 35, 39, 36, 33, 37, 34];
+const FLAT_STEPS  = [34, 37, 33, 36, 32, 35, 31];
+
+function keySigSVG(fifths){
+  const SP = 7, HALF = SP / 2, BOT = 52;          // bottom line = E4
+  const yOf = d => BOT - (d - 30) * HALF;
+  let out = '';
+  for (let i = 0; i < 5; i++){
+    const y = BOT - i * SP;
+    out += `<line class="ks-line" x1="1" x2="79" y1="${y}" y2="${y}"/>`;
+  }
+  const clefF = 27;
+  out += `<text class="ks-clef" x="1.5" y="${(yOf(32) + 0.233 * clefF).toFixed(2)}" font-size="${clefF}">𝄞</text>`;
+  const n = Math.abs(fifths);
+  const steps = fifths > 0 ? SHARP_STEPS : FLAT_STEPS;
+  const glyph = fifths > 0 ? '♯' : '♭';
+  /* the clef's ink ends around x 17; the signature starts clear of it and keeps 7.6 units
+     between glyphs so seven of them still fit inside the chip */
+  for (let i = 0; i < n && i < steps.length; i++)
+    out += `<text class="ks-acc" x="${21 + i * 7.6}" y="${(yOf(steps[i]) + (fifths > 0 ? 3.6 : 4.8)).toFixed(2)}">${glyph}</text>`;
+  return out;
+}
+
 /* ── transposition ──────────────────────────────────────────────────────── */
 /* listed root by root, C upward — not in circle-of-fifths order; the fifths value drives
    the arithmetic and nothing else */
@@ -494,6 +539,19 @@ function renderTranspose(){
   }
   document.getElementById('tbl').innerHTML =
     `<tr><th>Concert key</th><th>B♭ sax reads</th><th>E♭ sax reads</th></tr>${rows}`;
+  const ksCell = (name, f) =>
+    `<td><svg class="ks" viewBox="0 0 80 68">${keySigSVG(f)}</svg><span class="ksname">${name}</span></td>`;
+  const bbRow = CONCERT.map(([, f]) => { const w = writtenKey(f, 2); return ksCell(w[0], w[1]); }).join('');
+  const ebRow = CONCERT.map(([, f]) => { const w = writtenKey(f, 3); return ksCell(w[0], w[1]); }).join('');
+  document.getElementById('ksTbl').innerHTML =
+    `<tr><th>Concert key</th>${CONCERT.map(([n, f]) => ksCell(n, f)).join('')}</tr>
+     <tr class="${col === 'E♭' ? 'on' : ''}"><th>E♭ sax reads</th>${ebRow}</tr>
+     <tr class="${col === 'B♭' ? 'on' : ''}"><th>B♭ sax reads</th>${bbRow}</tr>`;
+  document.getElementById('ksNote').innerHTML =
+    `Read a column downwards: the concert key, then the same music as each sax sees it. ` +
+    `The signature moves by <b>+2 sharps</b> for a B♭ horn and <b>+3</b> for an E♭. ` +
+    `Concert F♯ and B arrive in flat spellings (A♭, E♭) because 8♯ and 9♯ do not exist as signatures.`;
+
   document.getElementById('tblNote').innerHTML =
     `${s.name} is an ${s.family} instrument: <b>add ${off} sharps</b> to the concert key. ` +
     `A result past 7♯ is spelled as its flat equivalent (8♯ → 4♭, 9♯ → 3♭), which is why ` +
