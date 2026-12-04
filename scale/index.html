@@ -78,24 +78,13 @@
   .pick:hover { background: rgba(68,136,255,0.10); }
   .pick.active { background: rgba(255,209,102,0.10); border-color: var(--major); }
 
-  /* Enharmonic pairs: two spellings of the same twelve pitches. One hue per pair, so the two
-     halves read as a matched set even though they sit in different columns of the table. */
+  /* Enharmonic pairs: two spellings of the same twelve pitches. The hue goes on the KEY NAMES
+     (B, G♯m), never on the block — the frame is reserved for the selection, so a coloured
+     border can only ever mean "this is the key you picked". */
   :root { --enh1: #2ec4b6; --enh2: #ff6fa5; --enh3: #b98cff; }
-  .pick.e1 { border-color: rgba(46,196,182,0.75); background: rgba(46,196,182,0.10); }
-  .pick.e2 { border-color: rgba(255,111,165,0.75); background: rgba(255,111,165,0.10); }
-  .pick.e3 { border-color: rgba(185,140,255,0.75); background: rgba(185,140,255,0.10); }
-  .pick.e1:hover { background: rgba(46,196,182,0.20); }
-  .pick.e2:hover { background: rgba(255,111,165,0.20); }
-  .pick.e3:hover { background: rgba(185,140,255,0.20); }
-  /* selection paints the gold mark as a second ring and leaves the pair hue in the fill, so a
-     chosen pair block still says which pair it belongs to */
-  .pick.e1.active, .pick.e2.active, .pick.e3.active {
-    border-color: var(--major);
-    box-shadow: inset 0 0 0 2px var(--major);
-  }
-  .pick.e1.active { background: rgba(46,196,182,0.24); }
-  .pick.e2.active { background: rgba(255,111,165,0.24); }
-  .pick.e3.active { background: rgba(185,140,255,0.24); }
+  .pick.e1 .keys .major, .pick.e1 .keys .minor { color: var(--enh1); }
+  .pick.e2 .keys .major, .pick.e2 .keys .minor { color: var(--enh2); }
+  .pick.e3 .keys .major, .pick.e3 .keys .minor { color: var(--enh3); }
 
   .enh-legend {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -407,7 +396,9 @@
 </section>
 
 <footer>
-  <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey.
+  <span class="m">Major</span> keys in gold, <span class="n">relative minor</span> in blue-grey — the three
+  enharmonic pairs take one hue each instead (teal, pink, violet), so the same pitch set is written twice in
+  two different colours of key signature.
   Sharp order <strong>F C G D A E B</strong> · flat order <strong>B E A D G C F</strong>.
   Click any key signature to reload the scales, chords, cadences and progressions below — pick the clef with the
   Treble / Alto / Bass buttons, and the speaker plays eight notes up and eight back down.

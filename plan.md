@@ -625,14 +625,13 @@ F♯ = G♭, C♯ = D♭ — and each pair owns one hue, applied to *both* of it
 - `ENH` / `ENH_PARTNER` in the script are the only place the pairing is declared; `makeBlock()`
   adds the class and a `title` naming the partner. Do not re-derive pairs per column — B/Cb and
   C#/Db sit in *different* columns (5 and 7), so column pairing says nothing about enharmonics.
+- `.pick.eN .keys .major, .pick.eN .keys .minor` is the only styling hook: the pair hue lives on the
+  key names (B / G♯m), never on the block. Keep it that way — the block's border and fill belong to
+  the selection, so a coloured frame can only ever mean "this is the key you picked".
 - The legend above the board is the key that makes the colours readable: a colour with no label
   is decoration. It names both keys of each pair plus one line of meaning ("identical notes").
-- Pair blocks keep a 1px hue border and a 10 % fill; hovering darkens the fill to 20 %. On
-  `.active` the gold ring is drawn as an inset 2px shadow over a gold border, and the fill goes
-  to 24 % of the pair hue — selection is gold, pair identity stays visible underneath.
-- The board must not shift when these rules apply: `.pick` already carries a 1px transparent
-  border and 3px padding, so colouring it changes no geometry. Adding a border-width, margin or
-  padding would reflow all eight columns.
+- The footer's "major in gold, minor in blue-grey" rule is now qualified by the pairs; if a fourth
+  colour ever appears, keep that sentence in step with the table above it.
 
 ## Notes
 - All logic inline in `<script>` tag inside index.html — no build step
