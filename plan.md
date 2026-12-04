@@ -328,14 +328,19 @@ exercises · all-four comparison views.
    value drives the arithmetic only, so re-sorting the list changes the reading order and nothing
    else.
    Under it sits the **key-signature matrix**: three rows (concert, E♭ sax reads, B♭ sax reads) by
-   twelve columns, every cell a signature on a staff plus its key name, so a column is one piece
-   of music and a row is one instrument.
+   **thirteen** columns — the twelve keys plus a closing C (C/A/D), because the keys are a circle
+   and the table should show it closing C → C; the repeat is separated by a hairline so it reads
+   as the loop, not a thirteenth key. Every cell is a signature on a staff plus its key name, so
+   a column is one piece of music and a row is one instrument.
    - **Engraved with abcjs, not hand-drawn.** A first pass drew the clef as Georgia's `𝄞` and the
      accidentals as text `♯`/`♭` inside a fixed viewBox; the user spotted the wrong proportions
      immediately ("the one in Key Signature looks much better"). The Key Signature page engraves
      with `abcjs-basic-min.js`, so `instsax/` carries its own copy of that file and each cell is
      `ABCJS.renderAbc` of `X:1 / M:none / L:1/4 / K:<key> / V:1 clef=treble / x4` — the silent bar
      gives the staff its width, the key supplies clef and accidentals.
+   - **Padding under the staff** (`paddingbottom: 5`). abcjs ends the SVG at the bottom staff
+     line, but the clef's tail hangs below it — measured at y 64.8 against a 64.6 box, so every
+     clef lost its last scrap. The padding makes the box taller than the glyph.
    - **One staffwidth for all twelve** (118). abcjs widens a staff that needs more room — a
      seven-sharp key came out ~114 wide against ~88 for C — and stretching each SVG to 100% then
      gave the cells four different heights. Fixed width ⇒ one geometry ⇒ one height.

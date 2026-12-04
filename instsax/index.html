@@ -44,6 +44,8 @@
   .kstbl td{padding:0;text-align:center;vertical-align:top}
   .kstbl .ksart{background:var(--paper);border-radius:5px;overflow:hidden;line-height:0}
   .kstbl .ksart svg{display:block;width:100%;height:auto}
+  .kstbl td{box-sizing:border-box}
+  .kstbl td.rep{border-left:1px solid rgba(255,255,255,.18)}   /* closes the circle: C again */
   .kstbl .ksname{display:block;font-size:.72rem;font-weight:700;color:var(--paper);
     margin-top:3px;line-height:1.1}
   .kstbl tr.on th{color:var(--major)}          /* the row for the selected instrument */
@@ -512,13 +514,15 @@ function renderTranspose(){
   }
   document.getElementById('tbl').innerHTML =
     `<tr><th>Concert key</th><th>B♭ sax reads</th><th>E♭ sax reads</th></tr>${rows}`;
-  const ksCell = name =>
-    `<td><div class="ksart" data-key="${name.replace('♯', '#').replace('♭', 'b')}"></div>
+  const ksCell = (name, isRepeat) =>
+    `<td${isRepeat ? ' class="rep"' : ''}><div class="ksart" data-key="${name.replace('♯', '#').replace('♭', 'b')}"></div>
          <span class="ksname">${name}</span></td>`;
-  const bbRow = CONCERT.map(([, f]) => ksCell(writtenKey(f, 2)[0])).join('');
-  const ebRow = CONCERT.map(([, f]) => ksCell(writtenKey(f, 3)[0])).join('');
+  /* the last column repeats the first: the twelve keys are a circle, so it closes C → C */
+  const COLS = [...CONCERT, CONCERT[0]];
+  const bbRow = COLS.map(([, f], i) => ksCell(writtenKey(f, 2)[0], i === 12)).join('');
+  const ebRow = COLS.map(([, f], i) => ksCell(writtenKey(f, 3)[0], i === 12)).join('');
   document.getElementById('ksTbl').innerHTML =
-    `<tr><th>Concert key</th>${CONCERT.map(([n]) => ksCell(n)).join('')}</tr>
+    `<tr><th>Concert key</th>${COLS.map(([n], i) => ksCell(n, i === 12)).join('')}</tr>
      <tr class="${col === 'E♭' ? 'on' : ''}"><th>E♭ sax reads</th>${ebRow}</tr>
      <tr class="${col === 'B♭' ? 'on' : ''}"><th>B♭ sax reads</th>${bbRow}</tr>`;
   /* ABC notation, engraved by abcjs — the same path the Key Signature page uses. A silent bar
@@ -526,7 +530,7 @@ function renderTranspose(){
   document.querySelectorAll('#ksTbl .ksart').forEach(el => {
     ABCJS.renderAbc(el, `X:1\nM:none\nL:1/4\nK:${el.dataset.key}\nV:1 clef=treble\nx4`, {
       staffwidth: 118, scale: 1,       // one width for all twelve, so no key widens its own staff
-      paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0,
+      paddingtop: 0, paddingbottom: 5, paddingleft: 0, paddingright: 0,   // the clef's tail hangs below the last line
       foregroundColor: '#2f2f38'
     });
     const svg = el.querySelector('svg');
@@ -538,7 +542,8 @@ function renderTranspose(){
   document.getElementById('ksNote').innerHTML =
     `Read a column downwards: the concert key, then the same music as each sax sees it. ` +
     `The signature moves by <b>+2 sharps</b> for a B♭ horn and <b>+3</b> for an E♭. ` +
-    `Concert F♯ and B arrive in flat spellings (A♭, E♭) because 8♯ and 9♯ do not exist as signatures.`;
+    `Concert F♯ and B arrive in flat spellings (A♭, E♭) because 8♯ and 9♯ do not exist as signatures. ` +
+    `The last column repeats the first: the twelve keys are a circle, and it closes C → C.`;
 
   document.getElementById('tblNote').innerHTML =
     `${s.name} is an ${s.family} instrument: <b>add ${off} sharps</b> to the concert key. ` +
