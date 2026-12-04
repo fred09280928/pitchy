@@ -314,7 +314,10 @@ exercises · all-four comparison views.
    - Note names keep the octave hues from the range staff (even blue, odd rust); clicking a cell
      plays its concert pitch.
 5. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯) — with accidental
-   counts and the rule stated as words the page explains, including the respell convention:
+   counts and the rule stated as words the page explains. Rows are listed **root by root, C
+   upward** (C, D♭, D, E♭, E, F, F♯, G, A♭, A, B♭, B), not in circle-of-fifths order; the fifths
+   value drives the arithmetic only, so re-sorting the list changes the reading order and nothing
+   else. Including the respell convention:
    **a written signature beyond 7♯ is spelled as its enharmonic flat key** (8♯ → 4♭, 9♯ → 3♭),
    which is what three cells need. The selected instrument's family column is emphasised.
 6. **Reeds: five rows** (2 / 2.5 / 3 / 3.5 / 4), one line each, brand-agnostic (a Vandoren 3

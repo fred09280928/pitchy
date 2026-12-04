@@ -460,9 +460,11 @@ function renderFingering(){
 }
 
 /* ── transposition ──────────────────────────────────────────────────────── */
+/* listed root by root, C upward — not in circle-of-fifths order; the fifths value drives
+   the arithmetic and nothing else */
 const CONCERT = [
-  ['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F♯',6],
-  ['D♭',-5],['F',-1],['B♭',-2],['E♭',-3],['A♭',-4]
+  ['C',0],['D♭',-5],['D',2],['E♭',-3],['E',4],['F',-1],
+  ['F♯',6],['G',1],['A♭',-4],['A',3],['B♭',-2],['B',5]
 ];
 const SHARP = ['C','G','D','A','E','B','F♯','C♯'];
 const FLAT  = ['C','F','B♭','E♭','A♭','D♭','G♭','C♭'];
