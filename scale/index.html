@@ -78,6 +78,44 @@
   .pick:hover { background: rgba(68,136,255,0.10); }
   .pick.active { background: rgba(255,209,102,0.10); border-color: var(--major); }
 
+  /* Enharmonic pairs: two spellings of the same twelve pitches. One hue per pair, so the two
+     halves read as a matched set even though they sit in different columns of the table. */
+  :root { --enh1: #2ec4b6; --enh2: #ff6fa5; --enh3: #b98cff; }
+  .pick.e1 { border-color: rgba(46,196,182,0.75); background: rgba(46,196,182,0.10); }
+  .pick.e2 { border-color: rgba(255,111,165,0.75); background: rgba(255,111,165,0.10); }
+  .pick.e3 { border-color: rgba(185,140,255,0.75); background: rgba(185,140,255,0.10); }
+  .pick.e1:hover { background: rgba(46,196,182,0.20); }
+  .pick.e2:hover { background: rgba(255,111,165,0.20); }
+  .pick.e3:hover { background: rgba(185,140,255,0.20); }
+  /* selection paints the gold mark as a second ring and leaves the pair hue in the fill, so a
+     chosen pair block still says which pair it belongs to */
+  .pick.e1.active, .pick.e2.active, .pick.e3.active {
+    border-color: var(--major);
+    box-shadow: inset 0 0 0 2px var(--major);
+  }
+  .pick.e1.active { background: rgba(46,196,182,0.24); }
+  .pick.e2.active { background: rgba(255,111,165,0.24); }
+  .pick.e3.active { background: rgba(185,140,255,0.24); }
+
+  .enh-legend {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 12px;
+    margin: 0 auto 12px;
+    font-size: 0.72rem; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .enh-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid currentColor; border-radius: 999px;
+    font-weight: 600; letter-spacing: 0; text-transform: none;
+  }
+  .enh-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .enh-chip.e1 { color: var(--enh1); }
+  .enh-chip.e2 { color: var(--enh2); }
+  .enh-chip.e3 { color: var(--enh3); }
+  .enh-hint { text-transform: none; letter-spacing: 0; opacity: 0.85; }
+
   .keys {
     display: flex;
     align-items: baseline;
@@ -318,6 +356,14 @@
 
 <p class="sub">Click a key signature to load its scales, chords, cadences and progressions · the clef switch above drives every staff below</p>
 
+<div class="enh-legend">
+  <span>Enharmonic pairs</span>
+  <span class="enh-chip e1"><i class="dot"></i>B = C♭</span>
+  <span class="enh-chip e2"><i class="dot"></i>F♯ = G♭</span>
+  <span class="enh-chip e3"><i class="dot"></i>C♯ = D♭</span>
+  <span class="enh-hint">different key signatures, identical notes — the scale sounds exactly the same</span>
+</div>
+
 <div class="board-wrap">
   <div class="board" id="board"></div>
 </div>
@@ -373,6 +419,12 @@
   var SHARP = [['C','Am',0],['G','Em',1],['D','Bm',2],['A','F#m',3],['E','C#m',4],['B','G#m',5],['F#','D#m',6],['C#','A#m',7]];
   var FLAT  = [['C','Am',0],['F','Dm',1],['Bb','Gm',2],['Eb','Cm',3],['Ab','Fm',4],['Db','Bbm',5],['Gb','Ebm',6],['Cb','Abm',7]];
   var CLEFS = ['treble', 'alto', 'bass'];
+
+  // The only three enharmonic pairs among the fifteen major keys of the 7-sharp / 7-flat table —
+  // B/Cb, F#/Gb, C#/Db. Each pair gets one hue (.e1/.e2/.e3 in CSS) on both of its blocks.
+  var ENH = { B: 'e1', Cb: 'e1', 'F#': 'e2', Gb: 'e2', 'C#': 'e3', Db: 'e3' };
+  var ENH_PARTNER = { B: 'Cb', Cb: 'B', 'F#': 'Gb', Gb: 'F#', 'C#': 'Db', Db: 'C#' };
+
 
   // Where the one-octave scale is written, per clef: keep the tonic near the clef's middle line so no
   // scale runs more than a ledger line or two off the staff. Treble reads around B4, alto around C4,
@@ -487,6 +539,14 @@
     block.className = 'pick ' + kind;
     block.dataset.major = pair[0];
     block.dataset.count = pair[2];
+    // The three enharmonic pairs of the fifteen major keys share one hue each, so B and Cb (or C#
+    // and Db, which sit in different columns) are matched at a glance. G#/D#/A# majors would need
+    // 8-10 sharps and never appear in a 7-sharp/7-flat table, so only these three pairs exist here.
+    if (ENH[pair[0]]) {
+      block.classList.add(ENH[pair[0]]);
+      block.title = pair[0] + ' major = ' + ENH_PARTNER[pair[0]] + ' major — enharmonic: same notes, ' +
+                    'same sound, different key signature';
+    }
     if (kind === 'sharp') {
       block.appendChild(makeKeys(pair));
       block.appendChild(makeRow(pair));

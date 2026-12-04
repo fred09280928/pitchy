@@ -606,6 +606,34 @@ note at a time). The rest of the data model is unchanged.
 
 ---
 
+## Key Signatures page (`scale/`)
+
+The board at the top is a table of the fifteen major keys: eight columns, the n-th sharp key on
+top and the n-th flat key below it, each block carrying its relative minor and three staves
+(treble / alto / bass). C appears in both rows because it has zero accidentals, so the sixteen
+blocks are fifteen unique keys.
+
+**Enharmonic marking.** Three pairs in that table spell the same twelve pitches — B = C♭,
+F♯ = G♭, C♯ = D♭ — and each pair owns one hue, applied to *both* of its blocks:
+
+| pair | class | hue |
+| --- | --- | --- |
+| B = C♭ | `.e1` | teal `#2ec4b6` |
+| F♯ = G♭ | `.e2` | pink `#ff6fa5` |
+| C♯ = D♭ | `.e3` | violet `#b98cff` |
+
+- `ENH` / `ENH_PARTNER` in the script are the only place the pairing is declared; `makeBlock()`
+  adds the class and a `title` naming the partner. Do not re-derive pairs per column — B/Cb and
+  C#/Db sit in *different* columns (5 and 7), so column pairing says nothing about enharmonics.
+- The legend above the board is the key that makes the colours readable: a colour with no label
+  is decoration. It names both keys of each pair plus one line of meaning ("identical notes").
+- Pair blocks keep a 1px hue border and a 10 % fill; hovering darkens the fill to 20 %. On
+  `.active` the gold ring is drawn as an inset 2px shadow over a gold border, and the fill goes
+  to 24 % of the pair hue — selection is gold, pair identity stays visible underneath.
+- The board must not shift when these rules apply: `.pick` already carries a 1px transparent
+  border and 3px padding, so colouring it changes no geometry. Adding a border-width, margin or
+  padding would reflow all eight columns.
+
 ## Notes
 - All logic inline in `<script>` tag inside index.html — no build step
 - `audio.js` and `staff.js` are legacy modules; inline code supersedes them
