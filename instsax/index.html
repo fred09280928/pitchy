@@ -651,7 +651,17 @@ async function playScale(){
   if (c.state === 'suspended'){
     try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) {}
   }
-  const beat = 0.42, lead = 0.12;
+  const beat = 0.42, lead = 0.6;
+  /* Pre-roll. The context clock starts the moment the graph runs, but the output device needs
+     a few hundred milliseconds before it is actually producing sound — wake it with an
+     inaudible blip, then give the first note a long lead. Without this the engine starts late
+     while the highlight keeps to the clock, so the eye runs ahead of the ear. */
+  try {
+    const warm = c.createBuffer(1, 1, c.sampleRate), ws = c.createBufferSource(), wg = c.createGain();
+    ws.buffer = warm; wg.gain.value = 0;
+    ws.connect(wg); wg.connect(c.destination);
+    ws.start(c.currentTime + 0.02);
+  } catch (e) {}
   const t0 = c.currentTime + lead;
   const times = midis.map((m, i) => t0 + i * beat);
   midis.forEach((m, i) => toneAt(m + s.delta, times[i], beat * 0.85));   // concert pitch
@@ -662,11 +672,14 @@ async function playScale(){
   b.classList.add('on');
   b.textContent = '■ Stop';
 
+  /* SYNC_LAG pushes the picture later if a device still plays behind the drawing: positive
+     values make the highlight wait. Zero is right where the browser reports its latency. */
+  const SYNC_LAG = 0;
   const heard = () => {                              // context time the listener is hearing
     const ts = c.getOutputTimestamp ? c.getOutputTimestamp() : null;
     if (ts && ts.performanceTime != null && ts.contextTime > 0)
-      return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
-    return c.currentTime - (c.outputLatency || 0);   // fallback for browsers without it
+      return ts.contextTime + (performance.now() - ts.performanceTime) / 1000 - SYNC_LAG;
+    return c.currentTime - (c.outputLatency || 0) - SYNC_LAG;   // browsers without the timestamp
   };
   const tick = () => {
     if (scaleRun !== run) return;
