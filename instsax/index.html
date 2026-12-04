@@ -46,6 +46,8 @@
   .kstbl .ksart svg{display:block;width:100%;height:auto}
   .kstbl td{box-sizing:border-box}
   .kstbl td.rep{border-left:1px solid rgba(255,255,255,.18)}   /* closes the circle: C again */
+  .kstbl .ksname.easy-eb{color:#ffd166}     /* a key with three accidentals or fewer */
+  .kstbl .ksname.easy-bb{color:#7ee08a}
   .kstbl .ksname{display:block;font-size:.72rem;font-weight:700;color:var(--paper);
     margin-top:3px;line-height:1.1}
   .kstbl tr.on th{color:var(--major)}          /* the row for the selected instrument */
@@ -514,13 +516,17 @@ function renderTranspose(){
   }
   document.getElementById('tbl').innerHTML =
     `<tr><th>Concert key</th><th>B♭ sax reads</th><th>E♭ sax reads</th></tr>${rows}`;
-  const ksCell = (name, isRepeat) =>
+  const ksCell = (name, isRepeat, cls) =>
     `<td${isRepeat ? ' class="rep"' : ''}><div class="ksart" data-key="${name.replace('♯', '#').replace('♭', 'b')}"></div>
-         <span class="ksname">${name}</span></td>`;
+         <span class="ksname${cls ? ' ' + cls : ''}">${name}</span></td>`;
+  /* three accidentals or fewer: the keys a player reads without working at it */
+  const easy = f => Math.abs(f) <= 3;
   /* the last column repeats the first: the twelve keys are a circle, so it closes C → C */
   const COLS = [...CONCERT, CONCERT[0]];
-  const bbRow = COLS.map(([, f], i) => ksCell(writtenKey(f, 2)[0], i === 12)).join('');
-  const ebRow = COLS.map(([, f], i) => ksCell(writtenKey(f, 3)[0], i === 12)).join('');
+  const bbRow = COLS.map(([, f], i) => { const w = writtenKey(f, 2);
+    return ksCell(w[0], i === 12, easy(w[1]) ? 'easy-bb' : ''); }).join('');
+  const ebRow = COLS.map(([, f], i) => { const w = writtenKey(f, 3);
+    return ksCell(w[0], i === 12, easy(w[1]) ? 'easy-eb' : ''); }).join('');
   document.getElementById('ksTbl').innerHTML =
     `<tr><th>Concert key</th>${COLS.map(([n], i) => ksCell(n, i === 12)).join('')}</tr>
      <tr class="${col === 'E♭' ? 'on' : ''}"><th>E♭ sax reads</th>${ebRow}</tr>
@@ -543,7 +549,10 @@ function renderTranspose(){
     `Read a column downwards: the concert key, then the same music as each sax sees it. ` +
     `The signature moves by <b>+2 sharps</b> for a B♭ horn and <b>+3</b> for an E♭. ` +
     `Concert F♯ and B arrive in flat spellings (A♭, E♭) because 8♯ and 9♯ do not exist as signatures. ` +
-    `The last column repeats the first: the twelve keys are a circle, and it closes C → C.`;
+    `The last column repeats the first: the twelve keys are a circle, and it closes C → C. ` +
+    `<b style="color:#ffd166">Yellow</b> marks a key of three accidentals or fewer in the E♭ row, ` +
+    `<b style="color:#7ee08a">green</b> in the B♭ row: C, G, F, D, B♭, A, E♭ — the keys those horns ` +
+    `read easily.`;
 
   document.getElementById('tblNote').innerHTML =
     `${s.name} is an ${s.family} instrument: <b>add ${off} sharps</b> to the concert key. ` +
