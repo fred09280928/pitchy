@@ -604,7 +604,7 @@ function unlock(){
 
 /* two slightly detuned saws through a lowpass: the sax's odd harmonics, roughly */
 function toneAt(midi, when, dur, peak = 0.16){
-  const c = audioCtx(), f = hz(midi);
+  const c = audioCtx(), f = hz(midi), made = [];
   [1, 1.003].forEach((det, i) => {
     const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
     o.type = 'sawtooth'; o.frequency.value = f * det;
@@ -614,7 +614,9 @@ function toneAt(midi, when, dur, peak = 0.16){
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
     o.connect(lp); lp.connect(g); g.connect(c.destination);
     o.start(when); o.stop(when + dur + 0.05);
+    made.push(o);
   });
+  return made;
 }
 
 async function play(midi){
@@ -626,16 +628,20 @@ async function play(midi){
 }
 
 /* ── the whole chart, low to high ────────────────────────────────────────── */
-/* The highlight must not be driven by timers: notes are scheduled on the audio clock and
-   come out of the speaker later still, so a wall-clock timer drifts against both. Instead
-   ask the context where playback actually is — getOutputTimestamp() reports the context
-   time of the sample leaving the device right now — and light whichever note owns that
-   instant. Nothing can go out of step because there is only one clock. */
+/* Two rules keep ear and eye together.
+   1. Notes are anchored to the WALL clock and only ever queued ~0.4 s ahead. Scheduling the
+      whole run up-front in context time lets a device that consumes audio a little slower than
+      the clock build a backlog for eight seconds, so the sound slides one note behind the eye by
+      the end. A short queue cannot accumulate that.
+   2. The highlight is read off the same wall-clock targets, so there is one timeline rather
+      than two that can disagree. */
 let scaleRun = null;
 function stopScale(){
   if (!scaleRun) return;
+  clearTimeout(scaleRun.pump);
   cancelAnimationFrame(scaleRun.raf);
   scaleRun.cells.forEach(c => c.classList.remove('playing'));
+  scaleRun.nodes.forEach(o => { try { o.stop(); } catch (e) {} });     // hush what is queued
   scaleRun = null;
   const b = document.getElementById('playScale');
   b.classList.remove('on');
@@ -652,46 +658,49 @@ async function playScale(){
     try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) {}
   }
   const beat = 0.42, lead = 0.6;
-  /* Pre-roll. The context clock starts the moment the graph runs, but the output device needs
-     a few hundred milliseconds before it is actually producing sound — wake it with an
-     inaudible blip, then give the first note a long lead. Without this the engine starts late
-     while the highlight keeps to the clock, so the eye runs ahead of the ear. */
+  /* the device needs a moment before it makes sound; wake it and hold the first note back */
   try {
     const warm = c.createBuffer(1, 1, c.sampleRate), ws = c.createBufferSource(), wg = c.createGain();
     ws.buffer = warm; wg.gain.value = 0;
     ws.connect(wg); wg.connect(c.destination);
     ws.start(c.currentTime + 0.02);
   } catch (e) {}
-  const t0 = c.currentTime + lead;
-  const times = midis.map((m, i) => t0 + i * beat);
-  midis.forEach((m, i) => toneAt(m + s.delta, times[i], beat * 0.85));   // concert pitch
+
+  /* SYNC_LAG nudges the picture later for a device that plays behind; 0 where the browser
+     reports its latency honestly. */
+  const SYNC_LAG = 0;
+  const t0Wall = performance.now() + lead * 1000;
+  const dueAt = i => t0Wall + i * beat * 1000;
   const byMidi = new Map(cells.map(x => [Number(x.dataset.midi), x]));
-  const run = { cells, times, active: -2, raf: 0 };
+  const run = { cells, byMidi, midis, dueAt, active: -2, raf: 0, pump: 0, next: 0, nodes: [] };
   scaleRun = run;
   const b = document.getElementById('playScale');
   b.classList.add('on');
   b.textContent = '■ Stop';
 
-  /* SYNC_LAG pushes the picture later if a device still plays behind the drawing: positive
-     values make the highlight wait. Zero is right where the browser reports its latency. */
-  const SYNC_LAG = 0;
-  const heard = () => {                              // context time the listener is hearing
-    const ts = c.getOutputTimestamp ? c.getOutputTimestamp() : null;
-    if (ts && ts.performanceTime != null && ts.contextTime > 0)
-      return ts.contextTime + (performance.now() - ts.performanceTime) / 1000 - SYNC_LAG;
-    return c.currentTime - (c.outputLatency || 0) - SYNC_LAG;   // browsers without the timestamp
+  const pump = () => {
+    if (scaleRun !== run) return;
+    while (run.next < midis.length){
+      const when = c.currentTime + (dueAt(run.next) - performance.now()) / 1000;
+      if (when > c.currentTime + 0.4) break;          // queue stays short on purpose
+      run.nodes.push(...toneAt(midis[run.next] + s.delta, when, beat * 0.85));
+      run.next++;
+    }
+    if (run.next < midis.length) run.pump = setTimeout(pump, 60);
   };
+  pump();
+
   const tick = () => {
     if (scaleRun !== run) return;
-    const pos = heard();
+    const now = performance.now() - SYNC_LAG * 1000;
     let a = -1;
-    for (let i = 0; i < times.length; i++){ if (pos >= times[i]) a = i; else break; }
+    for (let i = 0; i < midis.length; i++){ if (now >= dueAt(i)) a = i; else break; }
     if (a !== run.active){
       run.active = a;
       cells.forEach(x => x.classList.remove('playing'));
       if (a >= 0){ const cell = byMidi.get(midis[a]); if (cell) cell.classList.add('playing'); }
     }
-    if (pos > times[times.length - 1] + beat){ stopScale(); return; }
+    if (now > dueAt(midis.length - 1) + beat){ stopScale(); return; }
     run.raf = requestAnimationFrame(tick);
   };
   run.raf = requestAnimationFrame(tick);
