@@ -273,14 +273,24 @@ exercises · all-four comparison views.
 
 1. **One instrument at a time.** Selector (Soprano / Alto / Tenor / Baritone) at the top;
    no side-by-side range comparison anywhere.
-2. **Selector = four cards, name + transposing key on the left, the instrument on the right**
-   (revised by the user 2026-12-04). Each card reads `Alto` / `E♭ (−9)` where the number is
-   **semitones below written pitch** (B♭ −2, E♭ −9, B♭ −14, E♭ −21), and its right half carries a
-   silhouette of that horn. The silhouettes are **inline SVG paths, not image files** — the page
-   stays self-contained: soprano straight with a small flared bell, alto curved, tenor adds a neck
-   loop, baritone the widest bell. They have to stay distinguishable at 88 px, so the cue is the
-   bell (16 / 18 / 25 wide) and the loop, never colour. No word-form interval on the card — the
-   readout under the selector names it ("transposes down a major 6th (−9 semitones)").
+2. **Selector = four cards, name + transposing key on the left, a photograph of the horn on the
+   right** (revised by the user twice, 2026-12-04). Each card reads `Alto` / `E♭ (−9)`, the number
+   being **semitones below written pitch** (B♭ −2, E♭ −9, B♭ −14, E♭ −21). The instrument art is
+   **real photographs, not drawings** — hand-drawn SVG silhouettes were rejected as "wrong", and
+   rightly: a schematic tube cannot pass as a saxophone beside a player who owns one.
+   - Files: `instsax/img/{soprano,alto,tenor,baritone}.png`, transparent, 300 px tall, ~40 KB each.
+     This is the one place the page is not a single file; the folder ships with it.
+   - Sources (Wikimedia Commons, all **CC BY-SA 4.0**): Yamaha YSS-875EX soprano and YTS-62 tenor
+     (Yamaha Corporation), Selmer Serie III alto (muzyczny.pl), Amati baritone (Amati Kraslice).
+     The page carries a credit line with links at the foot — the licence requires it, so a future
+     edit must not drop it.
+   - Cutting: flood-fill the near-white background from the border (keeps specular highlights
+     inside the horn), feather the alpha, trim to content, resize. No halo on the dark cards.
+   - Display heights 88 / 92 / 100 / 116 px keep a size progression while staying legible; equal
+     heights would show a soprano the size of a baritone.
+   - No word-form interval on the card — the readout under the selector names it ("transposes down
+     a major 6th (−9 semitones)").
+
 3. **Range is the written staff only** (revised by the user 2026-12-04). Every note of the
    range is drawn left to right — not just the endpoints — with a **Natural / Chromatic**
    switch: naturals only, or every semitone. The earlier concert staff (treble for soprano,
