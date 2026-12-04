@@ -275,11 +275,13 @@ const KEYS = {
 
 /* ── pitch helpers ──────────────────────────────────────────────────────── */
 const LETTER = { C:0, D:1, E:2, F:3, G:4, A:5, B:6 };
-/* A note's vertical position is its LETTER, accidentals included: E♭ sits on E,
-   B♭ on B, A♭ on A. The table maps pitch class → letter index (C 0 … B 6). */
-const LETTER_IDX = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
-function diatonic(midi){
-  return (Math.floor(midi / 12) - 1) * 7 + LETTER_IDX[((midi % 12) + 12) % 12];
+/* A note's vertical position comes from how it is SPELLED: E♭ sits on E, B♭ on B,
+   A♭ on A, G♯ on G. A pitch-class table cannot do this — G♯ and A♭ share pitch class 8
+   but sit on different lines, and whichever letter the table picks is wrong for the other.
+   The staff, the accidental and the name therefore all derive from one string. */
+const LETTER_OF = { C:0, D:1, E:2, F:3, G:4, A:5, B:6 };
+function diatonic(name){
+  return Number(name.slice(-1)) * 7 + LETTER_OF[name[0]];
 }
 function midiOf(name){
   const m = /^([A-G])([♯♭]?)(-?\d)$/.exec(name.replace('b','♭').replace('#','♯'));
@@ -296,7 +298,8 @@ const TREBLE_BOTTOM = 30, BASS_BOTTOM = 18;   // diatonic index of the bottom li
 /* ── key column ─────────────────────────────────────────────────────────── */
 /* the written note in a 60 × 100 chip: five lines, ledger lines, accidental, notehead */
 function miniNote(midi){
-  const d = diatonic(midi);
+  const nm = FINGERING[midi].name;
+  const d = diatonic(nm);
   const TOP = 32, LINE = 8, STEP = 4, BOT = TOP + 4 * LINE;     // bottom line = E4 (d 30)
   const yOf = dd => BOT - (dd - 30) * STEP;
   let out = '';
@@ -306,7 +309,6 @@ function miniNote(midi){
     out += `<line class="sledger" x1="24" x2="36" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
   for (let sp = 40; sp <= d; sp += 2)
     out += `<line class="sledger" x1="24" x2="36" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
-  const nm = FINGERING[midi].name;
   const acc = /♯/.test(nm) ? '♯' : /♭/.test(nm) ? '♭' : '';
   if (acc) out += `<text class="sacc" x="19" y="${yOf(d) + 2.8}">${acc}</text>`;
   out += `<ellipse class="snh" cx="30" cy="${yOf(d)}" rx="3.8" ry="2.8"/>`;
@@ -388,12 +390,11 @@ function renderRange(){
   out += `<text class="clef" x="${x0 - 60}" y="${yOf(32) + 0.233 * clefF}" font-size="${clefF}">𝄞</text>`;
 
   midis.forEach((m, i) => {
-    const d = diatonic(m), x = x0 + i * step, y = yOf(d);
+    const nm = nameOf(m), d = diatonic(nm), x = x0 + i * step, y = yOf(d);
     for (let sp = 28; sp >= d; sp -= 2)
       out += `<line class="ledger" x1="${x - 7}" x2="${x + 7}" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
     for (let sp = 40; sp <= d; sp += 2)
       out += `<line class="ledger" x1="${x - 7}" x2="${x + 7}" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
-    const nm = nameOf(m);
     const acc = /♯/.test(nm) ? '♯' : /♭/.test(nm) ? '♭' : '';
     const oc = ((Math.floor(m / 12) - 1) % 2 + 2) % 2;          // octave parity → hue
     if (acc) out += `<text class="acc o${oc}" x="${x - 9}" y="${y + 3.4}">${acc}</text>`;
