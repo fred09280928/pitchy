@@ -448,6 +448,15 @@ the page says so.
   pinky keys that row's fingering actually closes. The key list is read from the row at render
   time, never typed into the copy: naming keys here would be precisely the from-memory row this
   section forbids.
+- *Clef geometry (measured, not guessed):* Georgia's 𝄞 has its ink 0.74 × font-size tall and its
+  spiral counter **0.233 × font-size above the baseline**, so the clef is sized at 9.6 × the staff
+  space and its baseline sits at `y(G4) + 0.233 × font-size`. The per-row fragment uses the same
+  rule at 6.9 × its space. Verified: spiral lands at 72.4 against the G4 line at 73.
+- *Diatonic positions:* a note's step is its **letter** — E♭ on E, B♭ on B, A♭ on A — via
+  `LETTER_IDX = [0,0,1,2,2,3,3,4,5,5,6,6]`. Mapping flats to the letter below (or nudging B)
+  put every E♭, A♭, B♭ and every B one step off; the range staff now checks B3 one half-step
+  under C4 and B3→B4 at exactly seven steps.
+
 - *Range staff:* one treble staff, every note drawn as a notehead with its accidental and name
   underneath. Natural mode drops the accidentals (19 notes: B3–F6); chromatic mode draws all 33
   (34 on baritone, which starts at A3). The note count is printed beside the switch, so the mode

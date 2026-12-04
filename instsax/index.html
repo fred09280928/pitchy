@@ -252,12 +252,11 @@ const KEYS = {
 
 /* ── pitch helpers ──────────────────────────────────────────────────────── */
 const LETTER = { C:0, D:1, E:2, F:3, G:4, A:5, B:6 };
+/* A note's vertical position is its LETTER, accidentals included: E♭ sits on E,
+   B♭ on B, A♭ on A. The table maps pitch class → letter index (C 0 … B 6). */
+const LETTER_IDX = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
 function diatonic(midi){
-  const pc = [0,0,1,1,2,3,3,4,4,5,5,6][midi % 12];      // diatonic letter of the sharp spelling
-  const oct = Math.floor(midi / 12) - 1;
-  let d = oct * 7 + pc;
-  if (pc === 6 && midi % 12 === 11) d -= 1;             // B, not C♭
-  return d;
+  return (Math.floor(midi / 12) - 1) * 7 + LETTER_IDX[((midi % 12) + 12) % 12];
 }
 function midiOf(name){
   const m = /^([A-G])([♯♭]?)(-?\d)$/.exec(name.replace('b','♭').replace('#','♯'));
@@ -338,7 +337,10 @@ function renderRange(){
     const y = TOP + i * SPACE;
     out += `<line class="staff-line" x1="${x0 - 56}" x2="${x1 + 12}" y1="${y}" y2="${y}"/>`;
   }
-  out += `<text class="clef" x="${x0 - 54}" y="${BOT + 20}" font-size="${SPACE * 7}">𝄞</text>`;
+  /* the spiral of 𝄞 sits 0.233 × font-size above the baseline (measured), and it must
+     wrap the G4 line: G4 is d 32, i.e. two steps up from the bottom line. */
+  const clefF = SPACE * 9.6;
+  out += `<text class="clef" x="${x0 - 60}" y="${yOf(32) + 0.233 * clefF}" font-size="${clefF}">𝄞</text>`;
 
   midis.forEach((m, i) => {
     const d = diatonic(m), x = x0 + i * step, y = yOf(d);
@@ -362,13 +364,14 @@ function renderRange(){
 function miniStaff(midi){
   const d = diatonic(midi);
   const TOP = 26, GAP = 7, BOT = TOP + 4 * GAP;   // bottom line = E4 (d 30)
+  const yOf = dd => BOT - (dd - 30) * (GAP / 2);
   let out = '';
   for (let i = 0; i < 5; i++){
     const y = TOP + i * GAP;
     out += `<line class="staff-line" x1="0" x2="128" y1="${y}" y2="${y}"/>`;
   }
-  out += `<text class="clef" x="3" y="${BOT + 7}" font-size="26">𝄞</text>`;
-  const yOf = dd => BOT - (dd - 30) * (GAP / 2);
+  const miniF = GAP * 6.9;                       // ≈ 5 staff spaces of ink at this size
+  out += `<text class="clef" x="2" y="${yOf(32) + 0.233 * miniF}" font-size="${miniF.toFixed(1)}">𝄞</text>`;
   for (let sp = 28; sp >= d; sp -= 2)
     out += `<line class="ledger" x1="52" x2="72" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
   for (let sp = 40; sp <= d; sp += 2)
