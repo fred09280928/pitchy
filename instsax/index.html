@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InstSax — four saxophones, written and concert</title>
+<style>
+  :root{
+    --bg:#1a1a2e; --card-bg:#16213e; --surface:#0f3460;
+    --text-primary:#e0e0e0; --text-secondary:#a0a0b0; --accent:#4488ff;
+    --paper:#fbfaf5; --ink:#2f2f38; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text-primary);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  button{font-family:inherit}
+  .wrap{max-width:1000px;margin:0 auto;padding:14px 14px 60px}
+
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .back{display:flex;align-items:center;justify-content:center;width:34px;height:34px;
+    background:var(--surface);border:1px solid rgba(255,255,255,.1);border-radius:9px;
+    font-size:1rem;color:var(--text-primary);flex:none}
+  h1{font-size:1.05rem;margin:0;font-weight:700}
+  h1 small{display:block;font-size:.74rem;font-weight:500;color:var(--text-secondary);margin-top:2px}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .seg button{flex:1 1 0;min-width:104px;padding:9px 10px;border-radius:9px;cursor:pointer;
+    background:var(--card-bg);color:var(--text-primary);border:1px solid rgba(255,255,255,.1);
+    font-size:.86rem;font-weight:600;line-height:1.25}
+  .seg button span{display:block;font-size:.68rem;font-weight:500;color:var(--text-secondary);margin-top:2px}
+  .seg button.on{background:var(--surface);border-color:var(--accent)}
+  .seg button.on span{color:#cfe0ff}
+
+  .readout{display:flex;align-items:center;gap:14px;background:var(--card-bg);
+    border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);
+    padding:9px 14px;margin-bottom:10px;min-height:56px;flex-wrap:wrap}
+  .readout .note{font-size:1.25rem;font-weight:700;line-height:1.1;color:var(--paper);min-width:120px}
+  .readout .meta{font-size:.82rem;color:var(--text-secondary);line-height:1.5}
+  .readout .meta b{color:var(--text-primary);font-weight:600}
+
+  .jump{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .jump a{font-size:.76rem;padding:6px 11px;border-radius:7px;background:var(--card-bg);
+    border:1px solid rgba(255,255,255,.09);color:var(--text-primary)}
+
+  .card{background:var(--card-bg);border:1px solid rgba(255,255,255,.07);
+    border-radius:var(--radius);padding:14px;margin-bottom:14px;overflow:hidden}
+  h2{font-size:.95rem;margin:0 0 10px;font-weight:700}
+  h2 .h{font-weight:500;font-size:.76rem;color:var(--text-secondary);margin-left:6px}
+  h2.tight{margin-top:18px}
+
+  /* range staves */
+  .rangerow{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+  .rangelabel{flex:none;width:96px;font-size:.8rem;font-weight:600;line-height:1.35}
+  .rangelabel span{display:block;font-size:.68rem;font-weight:500;color:var(--text-secondary)}
+  svg.staff{flex:1 1 auto;min-width:0;display:block;background:var(--paper);border-radius:8px}
+  .staff-line{stroke:#8b8b7c;stroke-width:1.1}
+  .ledger{stroke:#b3b3a6;stroke-width:1.1}
+  .clef{font-family:Georgia,'Times New Roman',serif;fill:#5f5f56}
+  .brace{stroke:#6f6f62;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .nh{fill:var(--ink);stroke:var(--paper);stroke-width:1.2}
+  .nametag{font:600 9px -apple-system,sans-serif;fill:#63636e}
+  .span-line{stroke:#c9c4b6;stroke-width:1.4;stroke-dasharray:4 3}
+
+  /* fingering chart */
+  .chart-scroll{max-height:80vh;overflow:auto;border:1px solid rgba(255,255,255,.07);
+    border-radius:8px;background:#101a30;-webkit-overflow-scrolling:touch}
+  .chart{min-width:560px}
+  .octhead{position:sticky;top:0;z-index:3;background:#0d1526;border-bottom:1px solid rgba(255,255,255,.07);
+    padding:5px 12px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#8fa0bb}
+  .row{display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid rgba(255,255,255,.05);
+    cursor:pointer}
+  .row:hover{background:rgba(68,136,255,.08)}
+  .row.playing{background:rgba(68,136,255,.16)}
+  .rname{flex:none;width:56px;font-size:.95rem;font-weight:700;color:var(--paper);font-variant-numeric:tabular-nums}
+  .rname span{display:block;font-size:.62rem;font-weight:500;color:var(--text-secondary)}
+  svg.rstaff{flex:none;width:128px;height:92px;background:var(--paper);border-radius:6px}
+  svg.rkeys{flex:none;width:200px;height:200px}
+  .rconcert{flex:1 1 auto;min-width:78px;font-size:.8rem;color:var(--text-secondary);line-height:1.4}
+  .rconcert b{display:block;font-size:.95rem;color:var(--paper);font-weight:700}
+  .rkeys circle,.rkeys rect{stroke-width:1.6}
+  .k-main{stroke:#7f8aa0}
+  .k-side{stroke:#9aa6bb}
+  .k-on.k-main{fill:#4488ff;stroke:#8fb4ff}
+  .k-on.k-side{fill:#4488ff;stroke:#8fb4ff}
+  .k-off{fill:rgba(255,255,255,.04)}
+  .klabel{font:700 8px -apple-system,sans-serif;fill:#c8d3e6;text-anchor:middle;dominant-baseline:central}
+  .k-on + .klabel,.k-on .klabel{fill:#fff}
+  .krule{stroke:rgba(255,255,255,.16);stroke-width:1}
+
+  /* tables */
+  .tbl{width:100%;border-collapse:collapse;font-size:.82rem}
+  .tbl th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--text-secondary);padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.12);font-weight:600}
+  .tbl td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .tbl td.num{font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+  .tbl tr.hi td{background:rgba(68,136,255,.12)}
+  .tbl .wrap-note{font-size:.72rem;color:var(--text-secondary)}
+  .note-line{font-size:.78rem;color:var(--text-secondary);margin:8px 0 0;line-height:1.5}
+  .reed{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .reed b{flex:none;width:44px;color:var(--paper)}
+  .reed span{font-size:.82rem;color:var(--text-secondary)}
+  .reedsize{margin-top:10px;font-size:.82rem;color:var(--text-secondary)}
+  .reedsize b{color:var(--paper)}
+  .blocks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .blocks div h3{font-size:.82rem;margin:0 0 4px;color:var(--paper)}
+  .blocks div p{margin:0;font-size:.8rem;line-height:1.5;color:var(--text-secondary)}
+  @media(max-width:640px){ .blocks{grid-template-columns:1fr} .rangelabel{width:74px}
+    .row{gap:8px;padding:6px 8px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../" title="Pitchy home">🏠</a>
+    <h1>InstSax<small>written B♭3–F♯6 · what each horn reads, sounds and fingers</small></h1>
+  </div>
+
+  <div class="seg" id="seg"></div>
+
+  <div class="readout">
+    <div class="note" id="roName">Alto</div>
+    <div class="meta" id="roMeta"></div>
+  </div>
+
+  <nav class="jump">
+    <a href="#range">1 · Range &amp; fingering</a>
+    <a href="#transpose">2 · Transposition</a>
+    <a href="#reeds">3 · Reeds</a>
+    <a href="#basics">4 · Basics</a>
+  </nav>
+
+  <section class="card" id="range">
+    <h2>Range <span class="h">tap any row below to hear its concert pitch</span></h2>
+    <div class="rangerow">
+      <div class="rangelabel">Written<span>treble clef · all four</span></div>
+      <svg class="staff" id="writtenStaff" viewBox="0 0 640 156" preserveAspectRatio="xMinYMid meet"></svg>
+    </div>
+    <div class="rangerow">
+      <div class="rangelabel">Sounds<span id="concertClef">concert</span></div>
+      <svg class="staff" id="concertStaff" viewBox="0 0 640 300" preserveAspectRatio="xMinYMid meet"></svg>
+    </div>
+
+    <h2 class="tight">Fingering chart <span class="h">33 rows · 34 on baritone · low B♭ first</span></h2>
+    <div class="chart-scroll"><div class="chart" id="chart"></div></div>
+    <p class="note-line" id="chartNote"></p>
+  </section>
+
+  <section class="card" id="transpose">
+    <h2>Transposition <span class="h">concert key → what this sax reads</span></h2>
+    <table class="tbl" id="tbl"></table>
+    <p class="note-line" id="tblNote"></p>
+  </section>
+
+  <section class="card" id="reeds">
+    <h2>Reeds <span class="h">strength is a scale, not a measurement</span></h2>
+    <div id="reedList"></div>
+    <p class="reedsize" id="reedSize"></p>
+  </section>
+
+  <section class="card" id="basics">
+    <h2>Basics</h2>
+    <div class="blocks" id="basicsBlocks"></div>
+  </section>
+</div>
+
+<script>
+/* ── data ───────────────────────────────────────────────────────────────── */
+
+const SAXES = [
+  { id:'soprano',  name:'Soprano',  family:'B♭', delta:-2,  interval:'a major 2nd',
+    concert:[56,88], grand:false },
+  { id:'alto',     name:'Alto',     family:'E♭', delta:-9,  interval:'a major 6th',
+    concert:[49,81], grand:true },
+  { id:'tenor',    name:'Tenor',    family:'B♭', delta:-14, interval:'a major 9th',
+    concert:[44,76], grand:true },
+  { id:'baritone', name:'Baritone', family:'E♭', delta:-21, interval:'a major 13th',
+    concert:[37,69], grand:true, withLowA:[36,69] }
+];
+
+/* Pinned 2026-12-04. Sources: Woodwind Fingering Guide basic chart (first + second
+   octave) and the First 5 Notes alto chart, transcribed by parser and diffed note for
+   note: 32 shared notes, 0 disagreements. F♯6 from three further charts, since wfg
+   publishes that note only as an alternate. */
+const FINGERING = {
+   57: { name:'A3',  keys:['l1','l2','l3','lowA','lowC','r1','r2','r3'] },
+   58: { name:'B♭3', keys:['l1','l2','l3','lowBb','lowC','r1','r2','r3'] },
+   59: { name:'B3',  keys:['l1','l2','l3','lowB','lowC','r1','r2','r3'] },
+   60: { name:'C4',  keys:['l1','l2','l3','lowC','r1','r2','r3'] },
+   61: { name:'C♯4', keys:['l1','l2','l3','lowC','lowC#','r1','r2','r3'] },
+   62: { name:'D4',  keys:['l1','l2','l3','r1','r2','r3'] },
+   63: { name:'E♭4', keys:['l1','l2','l3','lowEb','r1','r2','r3'] },
+   64: { name:'E4',  keys:['l1','l2','l3','r1','r2'] },
+   65: { name:'F4',  keys:['l1','l2','l3','r1'] },
+   66: { name:'F♯4', keys:['l1','l2','l3','sF#'] },
+   67: { name:'G4',  keys:['l1','l2','l3'] },
+   68: { name:'G♯4', keys:['g#','l1','l2','l3'] },
+   69: { name:'A4',  keys:['l1','l2'] },
+   70: { name:'B♭4', keys:['l1','l2','sBb'] },
+   71: { name:'B4',  keys:['l1'] },
+   72: { name:'C5',  keys:['l2'] },
+   73: { name:'C♯5', keys:[] },
+   74: { name:'D5',  keys:['l1','l2','l3','oct','r1','r2','r3'] },
+   75: { name:'E♭5', keys:['l1','l2','l3','lowEb','oct','r1','r2','r3'] },
+   76: { name:'E5',  keys:['l1','l2','l3','oct','r1','r2'] },
+   77: { name:'F5',  keys:['l1','l2','l3','oct','r1'] },
+   78: { name:'F♯5', keys:['l1','l2','l3','oct','sF#'] },
+   79: { name:'G5',  keys:['l1','l2','l3','oct'] },
+   80: { name:'G♯5', keys:['g#','l1','l2','l3','oct'] },
+   81: { name:'A5',  keys:['l1','l2','oct'] },
+   82: { name:'B♭5', keys:['l1','l2','oct','sBb'] },
+   83: { name:'B5',  keys:['l1','oct'] },
+   84: { name:'C6',  keys:['l2','oct'] },
+   85: { name:'C♯6', keys:['oct'] },
+   86: { name:'D6',  keys:['oct','pD'] },
+   87: { name:'E♭6', keys:['oct','pD','pEb'] },
+   88: { name:'E6',  keys:['oct','pD','pEb','sE'] },
+   89: { name:'F6',  keys:['oct','pD','pEb','pF','sE'] },
+   90: { name:'F♯6', keys:['hiF#','oct','pD','pEb','pF','sE'] }
+};
+
+/* key geometry inside a 200 × 200 box — a compact column, reference-style */
+const KEYS = {
+  'oct':   {x:100, y:12,  label:'8',   r:9},
+  'pEb':   {x:62,  y:30,  label:'E♭',  r:7},
+  'pD':    {x:100, y:32,  label:'D',   r:7},
+  'pF':    {x:138, y:30,  label:'F',   r:7},
+  'l1':    {x:100, y:56,  label:'1',   r:9},
+  'l2':    {x:100, y:78,  label:'2',   r:9},
+  'l3':    {x:100, y:100, label:'3',   r:9},
+  'r1':    {x:100, y:130, label:'1',   r:9},
+  'r2':    {x:100, y:152, label:'2',   r:9},
+  'r3':    {x:100, y:174, label:'3',   r:9},
+  'sC':    {x:62,  y:52,  label:'C',   r:6, side:1},
+  'bis':   {x:62,  y:70,  label:'bis', r:6, side:1},
+  'sF':    {x:62,  y:88,  label:'F',   r:6, side:1},
+  'sBb':   {x:138, y:52,  label:'B♭',  r:6, side:1},
+  'sE':    {x:138, y:122, label:'E',   r:6, side:1},
+  'sF#':   {x:138, y:140, label:'F♯',  r:6, side:1},
+  'hiF#':  {x:138, y:158, label:'F♯h', r:6, side:1},
+  'lowA':  {x:26,  y:190, label:'A',   r:6, side:1},
+  'lowBb': {x:52,  y:190, label:'B♭',  r:6, side:1},
+  'lowB':  {x:74,  y:190, label:'B',   r:6, side:1},
+  'lowC#': {x:96,  y:190, label:'C♯',  r:6, side:1},
+  'lowC':  {x:120, y:190, label:'C',   r:6, side:1},
+  'lowEb': {x:144, y:190, label:'E♭',  r:6, side:1}
+};
+
+/* ── pitch helpers ──────────────────────────────────────────────────────── */
+const LETTER = { C:0, D:1, E:2, F:3, G:4, A:5, B:6 };
+function diatonic(midi){
+  const pc = [0,0,1,1,2,3,3,4,4,5,5,6][midi % 12];      // diatonic letter of the sharp spelling
+  const oct = Math.floor(midi / 12) - 1;
+  let d = oct * 7 + pc;
+  if (pc === 6 && midi % 12 === 11) d -= 1;             // B, not C♭
+  return d;
+}
+function midiOf(name){
+  const m = /^([A-G])([♯♭]?)(-?\d)$/.exec(name.replace('b','♭').replace('#','♯'));
+  const base = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }[m[1]];
+  const acc = m[2] === '♯' ? 1 : m[2] === '♭' ? -1 : 0;
+  return 12 * (+m[3] + 1) + base + acc;
+}
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* ── staff drawing ──────────────────────────────────────────────────────── */
+const SPACE = 9, HALF = SPACE / 2;
+const TREBLE_BOTTOM = 30, BASS_BOTTOM = 18;   // diatonic index of the bottom line
+
+function staffLines(topY){ return [0,1,2,3,4].map(i => topY + i*SPACE); }
+
+function drawStaff(box, opts){
+  const { x0, x1, clefs, notes, baseY, bracket } = opts;
+  let out = '';
+  const trebleTop = baseY.treble - 4*SPACE;
+  staffLines(trebleTop).forEach(y => out += `<line class="staff-line" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`);
+  out += `<text class="clef" x="${x0+4}" y="${baseY.treble+14}" font-size="${SPACE*7}">𝄞</text>`;
+  if (clefs === 2){
+    const bassTop = baseY.bass - 4*SPACE;
+    staffLines(bassTop).forEach(y => out += `<line class="staff-line" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`);
+    out += `<text class="clef" x="${x0+5}" y="${baseY.bass+8}" font-size="${SPACE*4}">𝄢</text>`;
+    const bTop = trebleTop, bBot = baseY.bass, bMid = (bTop + bBot) / 2;
+    out += `<path class="brace" d="M ${x0-4} ${bTop} C ${x0-20} ${bTop+12}, ${x0-20} ${bMid-16}, ${x0-8} ${bMid}
+      C ${x0-20} ${bMid+16}, ${x0-20} ${bBot-12}, ${x0-4} ${bBot}"/>`;
+  }
+  const yOf = d => (clefs === 2 && d < 28) ? baseY.bass - (d - BASS_BOTTOM) * HALF
+                                          : baseY.treble - (d - TREBLE_BOTTOM) * HALF;
+  const topLineD = clefs === 2 ? 26 : 34, botLineD = clefs === 2 ? 18 : 30;
+
+  notes.forEach((n, i) => {
+    const d = diatonic(n.midi);
+    const x = notes.length === 1 ? (x0 + x1) / 2 : x0 + 70 + i * ((x1 - x0 - 120) / Math.max(1, notes.length - 1));
+    const y = yOf(d);
+    // ledger lines
+    const lo = Math.min(d, botLineD), hi = Math.max(d, topLineD);
+    for (let s = botLineD - 2; s >= lo; s -= 2){
+      const ly = yOf(s);
+      out += `<line class="ledger" x1="${x-11}" x2="${x+11}" y1="${ly}" y2="${ly}"/>`;
+    }
+    for (let s = topLineD + 2; s <= hi; s += 2){
+      const ly = yOf(s);
+      out += `<line class="ledger" x1="${x-11}" x2="${x+11}" y1="${ly}" y2="${ly}"/>`;
+    }
+    const acc = /♯/.test(n.label) ? '♯' : /♭/.test(n.label) ? '♭' : '';
+    if (acc) out += `<text class="nametag" x="${x-16}" y="${y+3.4}">${acc}</text>`;
+    out += `<ellipse class="nh" cx="${x}" cy="${y}" rx="5.6" ry="4.1"/>`;
+    const up = d < (clefs === 2 ? 24 : 31);
+    out += `<text class="nametag" x="${x}" y="${up ? y + 24 : y - 12}" text-anchor="middle">${n.label}</text>`;
+  });
+
+  if (bracket){
+    const xa = x0 + 70, xb = x0 + 70 + (x1 - x0 - 120);
+    const by = (clefs === 2 ? baseY.treble - 4 * SPACE : baseY.treble - 4 * SPACE) - 18;
+    out += `<line class="span-line" x1="${xa}" x2="${xb}" y1="${by}" y2="${by}"/>`;
+    out += `<line class="span-line" x1="${xa}" x2="${xa}" y1="${by}" y2="${by + 8}"/>`;
+    out += `<line class="span-line" x1="${xb}" x2="${xb}" y1="${by}" y2="${by + 8}"/>`;
+  }
+  box.innerHTML = out;
+}
+
+/* ── key column ─────────────────────────────────────────────────────────── */
+function keyColumn(pressed){
+  const on = new Set(pressed);
+  let out = `<line class="krule" x1="82" x2="118" y1="115" y2="115"/>`;
+  for (const [id, k] of Object.entries(KEYS)){
+    const filled = on.has(id);
+    out += `<circle class="${filled ? 'k-on' : 'k-off'} ${k.side ? 'k-side' : 'k-main'}" cx="${k.x}" cy="${k.y}" r="${k.r}"/>`;
+    out += `<text class="klabel" x="${k.x}" y="${k.y + 0.5}" style="font-size:${k.r > 8 ? 9 : 6.5}px;fill:${filled ? '#fff' : '#c8d3e6'}">${k.label}</text>`;
+  }
+  return out;
+}
+
+/* ── render ─────────────────────────────────────────────────────────────── */
+let current = 'alto';
+const writtenLow = 58, writtenHigh = 90;
+
+function sax(){ return SAXES.find(s => s.id === current); }
+
+function renderSelector(){
+  document.getElementById('seg').innerHTML = SAXES.map(s =>
+    `<button data-sax="${s.id}" class="${s.id === current ? 'on' : ''}">${s.name}<span>${s.family} · sounds ${s.interval} lower</span></button>`
+  ).join('');
+  document.querySelectorAll('#seg button').forEach(b =>
+    b.addEventListener('click', () => { current = b.dataset.sax; render(); }));
+}
+
+function renderReadout(){
+  const s = sax();
+  const lo = s.withLowA ? s.withLowA[0] : s.concert[0];
+  document.getElementById('roName').textContent = s.name;
+  document.getElementById('roMeta').innerHTML =
+    `Written <b>B♭3–F♯6</b> · sounds <b>${nameOf(lo, 1)}–${nameOf(s.concert[1], 1)}</b>` +
+    ` · transposes down ${s.interval} (${s.delta} semitones)`;
+  document.getElementById('concertClef').textContent =
+    s.grand ? 'bass + treble' : 'treble clef';
+}
+
+const NAMES = ['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+const FLATS = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+function nameOf(midi, flat){
+  const pc = (flat ? FLATS : NAMES)[((midi % 12) + 12) % 12];
+  return pc + (Math.floor(midi / 12) - 1);
+}
+
+const T_BASE = 118, B_BASE = 214;
+function yOnStaff(d, grand){
+  return (grand && d < 28) ? B_BASE - (d - 18) * HALF : T_BASE - (d - 30) * HALF;
+}
+function renderRange(){
+  const ws = document.getElementById('writtenStaff');
+  ws.setAttribute('viewBox', `0 0 640 ${Math.max(150, yOnStaff(diatonic(58), false) + 48)}`);
+  drawStaff(ws, {
+    x0: 40, x1: 620, clefs: 1, baseY: { treble: T_BASE },
+    notes: [ { midi: 58, label: 'B♭3' }, { midi: 90, label: 'F♯6' } ],
+    bracket: [58, 90]
+  });
+
+  const s = sax();
+  const lo = s.withLowA ? s.withLowA[0] : s.concert[0], hi = s.concert[1];
+  const cs = document.getElementById('concertStaff');
+  const lowY = Math.max(yOnStaff(diatonic(lo), s.grand), yOnStaff(diatonic(hi), s.grand));
+  cs.setAttribute('viewBox', `0 0 640 ${Math.max(200, lowY + 48)}`);
+  drawStaff(cs, {
+    x0: 40, x1: 620, clefs: s.grand ? 2 : 1,
+    baseY: { treble: T_BASE, bass: B_BASE },
+    notes: [ { midi: lo, label: nameOf(lo, 1) }, { midi: hi, label: nameOf(hi, 1) } ],
+    bracket: [lo, hi]
+  });
+}
+
+function miniStaff(midi){
+  const d = diatonic(midi);
+  const TOP = 26, GAP = 7, BOT = TOP + 4 * GAP;   // bottom line = E4 (d 30)
+  let out = '';
+  for (let i = 0; i < 5; i++){
+    const y = TOP + i * GAP;
+    out += `<line class="staff-line" x1="0" x2="128" y1="${y}" y2="${y}"/>`;
+  }
+  out += `<text class="clef" x="3" y="${BOT + 7}" font-size="26">𝄞</text>`;
+  const yOf = dd => BOT - (dd - 30) * (GAP / 2);
+  for (let sp = 28; sp >= d; sp -= 2)
+    out += `<line class="ledger" x1="52" x2="72" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
+  for (let sp = 40; sp <= d; sp += 2)
+    out += `<line class="ledger" x1="52" x2="72" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
+  const acc = /♯/.test(FINGERING[midi].name) ? '♯' : /♭/.test(FINGERING[midi].name) ? '♭' : '';
+  if (acc) out += `<text class="nametag" x="44" y="${yOf(d) + 3.5}">${acc}</text>`;
+  out += `<ellipse class="nh" cx="62" cy="${yOf(d)}" rx="4.8" ry="3.6"/>`;
+  return out;
+}
+
+function renderChart(){
+  const s = sax();
+  const rows = Object.keys(FINGERING).map(Number)
+    .filter(m => m >= writtenLow || (m === 57 && s.id === 'baritone'))
+    .sort((a, b) => a - b);
+  let html = '', lastOct = null;
+  for (const m of rows){
+    const row = FINGERING[m];
+    const oct = Math.floor(m / 12) - 1;
+    if (oct !== lastOct){
+      html += `<div class="octhead">written octave ${oct}</div>`;
+      lastOct = oct;
+    }
+    const concert = m + s.delta;
+    html += `<div class="row" data-midi="${m}">
+      <div class="rname">${row.name}<span>${m}</span></div>
+      <svg class="rstaff" viewBox="0 0 128 92">${miniStaff(m)}</svg>
+      <svg class="rkeys" viewBox="0 0 200 200">${keyColumn(row.keys)}</svg>
+      <div class="rconcert"><b>${nameOf(concert, 1)}</b>sounds · MIDI ${concert}</div>
+    </div>`;
+  }
+  document.getElementById('chart').innerHTML = html;
+  document.querySelectorAll('.row').forEach(r =>
+    r.addEventListener('click', () => {
+      play(Number(r.dataset.midi) + sax().delta);
+      r.classList.add('playing');
+      setTimeout(() => r.classList.remove('playing'), 380);
+    }));
+  document.getElementById('chartNote').innerHTML =
+    `${rows.length} rows · filled key = pressed, hollow = open · ` +
+    (s.id === 'baritone'
+      ? 'the low A row only applies if your baritone has the low-A key; F♯6 needs the high F♯ key.'
+      : 'F♯6 needs the high F♯ key — student horns stop at F.');
+}
+
+/* ── transposition ──────────────────────────────────────────────────────── */
+const CONCERT = [
+  ['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F♯',6],
+  ['D♭',-5],['F',-1],['B♭',-2],['E♭',-3],['A♭',-4]
+];
+const SHARP = ['C','G','D','A','E','B','F♯','C♯'];
+const FLAT  = ['C','F','B♭','E♭','A♭','D♭','G♭','C♭'];
+function keyName(fifths){
+  if (fifths === 0) return ['C', 0];
+  if (fifths > 0) return [SHARP[fifths], fifths];
+  return [FLAT[-fifths], fifths];
+}
+function writtenKey(fifths, offset){
+  let f = fifths + offset;
+  if (f > 7) f -= 12;                     // 8♯ ≡ 4♭, 9♯ ≡ 3♭
+  return keyName(f);
+}
+const accTxt = f => f === 0 ? 'no accidentals' : `${Math.abs(f)} ${f > 0 ? 'sharp' : 'flat'}${Math.abs(f) === 1 ? '' : 's'}`;
+
+function renderTranspose(){
+  const s = sax(), off = s.family === 'B♭' ? 2 : 3, col = s.family;
+  let rows = '';
+  for (const [name, f] of CONCERT){
+    const b = writtenKey(f, 2), e = writtenKey(f, 3);
+    const mine = col === 'B♭' ? b : e;
+    rows += `<tr class="${mine[1] !== f + (col === 'B♭' ? 2 : 3) ? 'hi' : ''}">
+      <td>${name}<span class="wrap-note"> ${accTxt(f)}</span></td>
+      <td>${b[0]} <span class="wrap-note">${accTxt(b[1])}</span></td>
+      <td>${e[0]} <span class="wrap-note">${accTxt(e[1])}</span></td>
+    </tr>`;
+  }
+  document.getElementById('tbl').innerHTML =
+    `<tr><th>Concert key</th><th>B♭ sax reads</th><th>E♭ sax reads</th></tr>${rows}`;
+  document.getElementById('tblNote').innerHTML =
+    `${s.name} is an ${s.family} instrument: <b>add ${off} sharps</b> to the concert key. ` +
+    `A result past 7♯ is spelled as its flat equivalent (8♯ → 4♭, 9♯ → 3♭), which is why ` +
+    `concert B and F♯ come back as A♭ and E♭. C♯ and C♭ major are enharmonic duplicates of D♭ and B and are left out.`;
+}
+
+/* ── reeds ──────────────────────────────────────────────────────────────── */
+const REEDS = [
+  ['2',   'soft — light response, easy on a beginner’s lip, goes soft quickly'],
+  ['2½',  'medium-soft — the usual starting strength on a student mouthpiece'],
+  ['3',   'medium — the common middle: enough body without fighting the reed'],
+  ['3½',  'medium-hard — for a bigger tip opening or a player who pushes air'],
+  ['4',   'hard — needs strong air and a close tip; easy to sound thin if you are not there yet']
+];
+const REED_SIZE = {
+  soprano: 'Soprano saxophone reeds — a separate size from the clarinet and from the other saxophones.',
+  alto:    'Alto saxophone reeds — the most common size sold; not interchangeable with tenor or baritone.',
+  tenor:   'Tenor saxophone reeds — longer and wider than alto; a tenor reed will not fit an alto.',
+  baritone:'Baritone saxophone reeds — the largest of the four, and the most expensive per box.'
+};
+function renderReeds(){
+  document.getElementById('reedList').innerHTML = REEDS.map(([n, d]) =>
+    `<div class="reed"><b>${n}</b><span>${d}</span></div>`).join('');
+  document.getElementById('reedSize').innerHTML =
+    `<b>${sax().name}:</b> ${REED_SIZE[current]}<br>
+     These numbers are a scale, not a measurement — a Vandoren 3 is not a Rico 3, so move one
+     step at a time inside one brand before comparing brands.`;
+}
+
+/* ── basics ─────────────────────────────────────────────────────────────── */
+const BASIC = [
+  ['Where it came from',
+   'Adolphe Sax patented the saxophone in Paris in 1846, aiming for a sound between the brass and the woodwinds. The family was built in sizes from sopranino to contrabass; only the four on this page became standard.'],
+  ['What it is made of',
+   'A brass body with a conical bore, keys and rods of brass or nickel silver, leather pads on the tone holes, and a corked neck that takes the mouthpiece. The reed is cane, cut and filed; the mouthpiece is hard rubber, metal or plastic.'],
+  ['How it makes sound',
+   'A single cane reed vibrates against the mouthpiece facing; the column of air in the conical bore amplifies it. Unlike the clarinet\'s cylindrical bore, the cone overblows at the octave — which is why one octave key covers the whole instrument.'],
+  ['How the four differ',
+   'Same written range and the same keywork; the difference is size and what comes out. Soprano is a B♭ instrument sounding a 2nd lower, alto an E♭ sounding a 6th lower, tenor a B♭ sounding a 9th lower, baritone an E♭ sounding a 13th lower.']
+];
+function renderBasics(){
+  document.getElementById('basicsBlocks').innerHTML = BASIC.map(([h, p]) =>
+    `<div><h3>${h}</h3><p>${p}</p></div>`).join('');
+}
+
+/* ── sound ──────────────────────────────────────────────────────────────── */
+let ctx = null, unlocked = false;
+function audioCtx(){
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  return ctx;
+}
+function unlock(){
+  if (unlocked) return;
+  try {
+    const c = audioCtx(), b = c.createBuffer(1, 1, c.sampleRate);
+    const src = c.createBufferSource(); src.buffer = b;
+    src.connect(c.destination); src.start(0);
+    unlocked = true;
+  } catch (e) {}
+}
+['pointerdown','touchstart','keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
+
+async function play(midi){
+  try {
+    const c = audioCtx();
+    if (c.state === 'suspended'){ const p = c.resume(); if (p && p.then) await p; }
+    const f = hz(midi), t = c.currentTime;
+    [1, 1.003].forEach((det, i) => {
+      const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = f * det;
+      lp.type = 'lowpass'; lp.frequency.value = Math.min(4200, f * 6); lp.Q.value = 0.7;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16 / (i + 1), t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      o.connect(lp); lp.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 0.95);
+    });
+  } catch (e) {}
+}
+
+/* ── boot ───────────────────────────────────────────────────────────────── */
+function render(){
+  renderSelector();
+  renderReadout();
+  renderRange();
+  renderChart();
+  renderTranspose();
+  renderReeds();
+  renderBasics();
+}
+render();
+</script>
+</body>
+</html>

@@ -136,7 +136,7 @@ button {
 /* ── Home menu cards ──────────────────────────────────────────── */
 /* Fixed-size squares: big enough for the icon + two lines of text,
    identical for all four, and centred whatever the screen width. */
-.home-wrap { max-width: 560px; margin: 0 auto; }
+.home-wrap { max-width: 720px; margin: 0 auto; }
 .home-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, 128px);
@@ -173,9 +173,12 @@ button {
 /* Piano Intro: its neighbour (Key Signatures) is also a surface-coloured card,
    and the two read as one block — a distinct hue keeps them apart */
 .home-card.violet { background: var(--note-a); color: #fff; }
+/* sax card: warm brass, distinct from the piano violet beside it */
+.home-card.amber { background: var(--note-d); color: #1a1a2e; }
 /* narrow screens: exactly two per row, so the block stays a tidy 2x2 */
 @media (max-width: 560px) {
   .home-grid { grid-template-columns: repeat(2, 128px); }
+  .home-wrap { max-width: 560px; }
 }
 @media (max-width: 370px) {
   .home-grid { grid-template-columns: repeat(2, 112px); gap: 12px; }

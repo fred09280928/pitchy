@@ -1,6 +1,6 @@
 # Pitchy — Implementation Plan
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Concept
 Train absolute pitch associations and master staff notation fluently — three simultaneous skills:
@@ -26,8 +26,12 @@ Train absolute pitch associations and master staff notation fluently — three s
 Pitchy/
 ├── index.html            # Main SPA — all pages, inline logic
 ├── plan.md               # This file
+├── assets/
 ├── css/
 │   └── style.css         # Dark theme, responsive, abcjs + piano + button styles
+├── scale/                # Sub-page: key-signature chart
+├── instpiano/            # Sub-page: 88 keys on the grand staff
+├── instsax/              # Sub-page: saxophone reference (planned)
 └── js/
     ├── abcjs-basic-min.js   # v6.4.3 (ABC → SVG)
     ├── abcjs-min.js         # Full build (unused, kept for reference)
@@ -242,6 +246,318 @@ is why an earlier build "could not play" there.
 
 Deliberately dependency-free: no abcjs, no build step — one `index.html` that draws
 its own staff in SVG and its keyboard in HTML, both driven by the same geometry.
+
+---
+
+## InstSax — instrument page (`instsax/`) — PLANNED
+
+**Status:** design frozen 2026-12-04, reviewed. The fingering table is drafted in step 1 and
+pasted into this section then; the plan carries its format, not unverified rows.
+Home card **🎷 Sax Intro**, beside Piano Intro.
+
+A second reference page in the InstPiano mould: pick one saxophone, and everything below
+describes that instrument — written and concert range, fingering chart, what key to read when
+the band calls one, which reed to buy, what the thing is made of.
+
+### Scope
+
+**IN:** Soprano, Alto, Tenor, Baritone, in **four sections** — (1) range + fingering chart,
+(2) transposition, (3) reeds, (4) basics. Written + concert range on the clef(s) each needs ·
+fingering chart for the written range · 12-major transposition chart · reed strength table ·
+four short basics blocks (history, anatomy and materials, care, the four types) · click-to-hear.
+**OUT:** altissimo above written F♯6 · C melody, sopranino, sopranissimo · separate diagrams
+for alternate fingerings · reed brands · audio samples of a real instrument · part-writing
+exercises · all-four comparison views.
+
+### Decisions taken in the grill
+
+1. **One instrument at a time.** Selector (Soprano / Alto / Tenor / Baritone) at the top;
+   no side-by-side range comparison anywhere.
+2. **Range shows written and concert staves**, and only the clef(s) each range occupies.
+   Written is treble for all four. Concert: soprano fits treble; **alto, tenor and baritone
+   get a grand staff** — the discriminator is ledger lines, not span (every concert range is
+   the same 32 semitones; soprano's A♭3 sits two ledger lines under the treble staff, alto's
+   D♭3 sits four, and tenor's A♭2 / baritone's D♭2 are bass-clef notes with high tops).
+   No 8va substitutes: the page's job is written ↔ concert mapping, so nothing may pretend
+   the octave differs.
+3. **Fingering = one vertical column** (octave/thumb, left hand, rule, right hand, pinky
+   block), side keys as small circles beside the column, **binary** filled/hollow, every key
+   labelled, the written note drawn on a staff beside it, click to hear.
+4. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯) — with accidental
+   counts and the rule stated as words the page explains, including the respell convention:
+   **a written signature beyond 7♯ is spelled as its enharmonic flat key** (8♯ → 4♭, 9♯ → 3♭),
+   which is what three cells need. The selected instrument's family column is emphasised.
+5. **Reeds: five rows** (2 / 2.5 / 3 / 3.5 / 4), one line each, brand-agnostic (a Vandoren 3
+   is not a Rico 3), plus a one-line **size note for the selected instrument** — soprano, alto,
+   tenor and baritone reeds are four different products and none is interchangeable with
+   another, so the section does answer "which reed" for the sax on screen.
+6. **Basics: four short blocks** — history, anatomy and materials (brass body, pads, neck
+   cork), care, how the four types differ.
+
+### Deferred — confirm later (2026-12-04, user's call)
+
+The user deferred the fingering spot-check: *"you just choose the most common one for our program, and
+mark these questions. we will deal with them later."* Each is decided the way the sources and normal
+practice point, and recorded here so the decision can be revisited without archaeology.
+
+1. **C♯4 carries the low C key** — kept as both published charts give it (all six + low C♯ + low C).
+   If a chart you trust omits low C there, this row changes.
+2. **F♯4 / F♯5 fill the F♯ key, not the E pearl** — the finger lands on the F♯ key; filling `r2`
+   would sound F natural.
+3. **F♯6 needs the high F♯ key, which not every sax has** — the row always renders, and the copy says
+   student and older horns stop at F.
+4. **Baritone always renders the low A** — with "needs the low-A key fitted" in its readout.
+5. **Pinky hands** (left: low B♭, low B, low C♯; right: low C, low E♭) are unopposed across both
+   sources. Same later pass.
+
+### Data model
+
+**Pitch arithmetic.** The transposition is a *drop*, so it is added as a negative:
+`concert = written + delta` with delta = −2 / −9 / −14 / −21. Writing it as
+"written − interval" with a negative interval silently moves every endpoint a whole step.
+
+| Sax | Transposes | Delta | Written | Concert | Concert clef |
+|---|---|---|---|---|---|
+| Soprano | B♭, down M2 | −2 | B♭3 (58) – F♯6 (90) | A♭3 (56) – E6 (88) | treble |
+| Alto | E♭, down M6 | −9 | B♭3 (58) – F♯6 (90) | D♭3 (49) – A5 (81) | grand |
+| Tenor | B♭, down M9 | −14 | B♭3 (58) – F♯6 (90) | A♭2 (44) – E5 (76) | grand |
+| Baritone | E♭, down M13 | −21 | B♭3 (58) – F♯6 (90); low A3 (57) if fitted | D♭2 (37) – A4 (69); **C2 (36) – A4 (69) with low A** | grand |
+
+Written range is **33 chromatic notes** (58…90). The baritone's low A is one extra row and one
+extra key. **Decision: baritone always renders with the low A** (34 rows) and its readout says
+"A3 needs the low-A key fitted"; the range note gives D♭2 (37) as the start on instruments
+without it. One rendering state, one stated assumption — not a silent choice between endpoints.
+
+**Key inventory — draft, reconciled against a published written-pitch chart in step 1.** Which
+hand owns a key is part of the drawing and must match the instrument, so it is verified rather
+than assumed:
+
+- left thumb: `oct`, and `lowA` (baritone only)
+- left hand: `l1`, `l2`, `l3` · side circles `bis` (beside l1/l2), `sC` (beside l1),
+  `sF` (front F, above l1)
+- left pinky: `g#`, `lowBb`, `lowB`, `lowC#`
+- right hand: `r1`, `r2`, `r3` · side circles `sBb` (beside r1), `sE`, `sF#` (beside r2), and
+  `hiF#` — the **high F♯ key**, a separate key from `sF#`, needed only by written F♯6
+- right pinky: `lowC`, `lowEb`
+- left palm: `pEb`, `pD`, `pF`
+
+**24 drawn keys.** `bis`, `sC` and `sF` are **alternate fingerings** and appear in no row: they
+live in `ALTERNATES = { bis, sC, sF }` so the "every drawn id is used" check exempts them
+instead of forcing a wrong primary fingering to justify the drawing. The other 21 ids are the
+primary inventory, and every one of them is used by at least one of the 34 rows.
+
+One consequence worth naming: written **F♯4 and F♯5** mark `sF#`, not `r2`. Both sources say
+"middle finger", but that finger lands on the F♯ key, not on the E pearl — a drawing that filled
+`r2` would be wrong. And **`hiF#` is not on every sax**: student and older horns stop at F, so
+written F♯6 has to be played as an overblown note on those; the range note says so.
+
+**Fingering table.** Keyed by MIDI number (integer keys sort ascending, so baritone's 57 comes
+first), 34 rows — 57 plus 58…90 — with the renderer *filtering* 57 unless baritone is selected:
+
+```js
+// Pinned 2026-12-04. Sources: Woodwind Fingering Guide basic chart (first + second
+// octave) and the First 5 Notes alto chart, transcribed by parser and diffed note for
+// note: 32 shared notes, 0 disagreements. F#6 from three further charts, since wfg
+// publishes that note only as an alternate.
+const FINGERING = {
+   57: { name: 'A3', keys: ['l1', 'l2', 'l3', 'lowA', 'lowC', 'r1', 'r2', 'r3'] },
+   58: { name: 'B♭3', keys: ['l1', 'l2', 'l3', 'lowBb', 'lowC', 'r1', 'r2', 'r3'] },
+   59: { name: 'B3', keys: ['l1', 'l2', 'l3', 'lowB', 'lowC', 'r1', 'r2', 'r3'] },
+   60: { name: 'C4', keys: ['l1', 'l2', 'l3', 'lowC', 'r1', 'r2', 'r3'] },
+   61: { name: 'C♯4', keys: ['l1', 'l2', 'l3', 'lowC', 'lowC#', 'r1', 'r2', 'r3'] },
+   62: { name: 'D4', keys: ['l1', 'l2', 'l3', 'r1', 'r2', 'r3'] },
+   63: { name: 'E♭4', keys: ['l1', 'l2', 'l3', 'lowEb', 'r1', 'r2', 'r3'] },
+   64: { name: 'E4', keys: ['l1', 'l2', 'l3', 'r1', 'r2'] },
+   65: { name: 'F4', keys: ['l1', 'l2', 'l3', 'r1'] },
+   66: { name: 'F♯4', keys: ['l1', 'l2', 'l3', 'sF#'] },
+   67: { name: 'G4', keys: ['l1', 'l2', 'l3'] },
+   68: { name: 'G♯4', keys: ['g#', 'l1', 'l2', 'l3'] },
+   69: { name: 'A4', keys: ['l1', 'l2'] },
+   70: { name: 'B♭4', keys: ['l1', 'l2', 'sBb'] },
+   71: { name: 'B4', keys: ['l1'] },
+   72: { name: 'C5', keys: ['l2'] },
+   73: { name: 'C♯5', keys: [] },
+   74: { name: 'D5', keys: ['l1', 'l2', 'l3', 'oct', 'r1', 'r2', 'r3'] },
+   75: { name: 'E♭5', keys: ['l1', 'l2', 'l3', 'lowEb', 'oct', 'r1', 'r2', 'r3'] },
+   76: { name: 'E5', keys: ['l1', 'l2', 'l3', 'oct', 'r1', 'r2'] },
+   77: { name: 'F5', keys: ['l1', 'l2', 'l3', 'oct', 'r1'] },
+   78: { name: 'F♯5', keys: ['l1', 'l2', 'l3', 'oct', 'sF#'] },
+   79: { name: 'G5', keys: ['l1', 'l2', 'l3', 'oct'] },
+   80: { name: 'G♯5', keys: ['g#', 'l1', 'l2', 'l3', 'oct'] },
+   81: { name: 'A5', keys: ['l1', 'l2', 'oct'] },
+   82: { name: 'B♭5', keys: ['l1', 'l2', 'oct', 'sBb'] },
+   83: { name: 'B5', keys: ['l1', 'oct'] },
+   84: { name: 'C6', keys: ['l2', 'oct'] },
+   85: { name: 'C♯6', keys: ['oct'] },
+   86: { name: 'D6', keys: ['oct', 'pD'] },
+   87: { name: 'E♭6', keys: ['oct', 'pD', 'pEb'] },
+   88: { name: 'E6', keys: ['oct', 'pD', 'pEb', 'sE'] },
+   89: { name: 'F6', keys: ['oct', 'pD', 'pEb', 'pF', 'sE'] },
+   90: { name: 'F♯6', keys: ['hiF#', 'oct', 'pD', 'pEb', 'pF', 'sE'] },
+};
+```
+
+Step 1 drafts all 34 rows from a published chart, the user spot-checks a set of them, and the
+table is pasted into this section as the pinned reference. No row is written from memory here.
+
+**Transposition — pinned golden table** (12 concert keys × 2 columns; the tests compare the
+page's `writtenKey()` output against this, not against a re-derivation). `fifths` is **signed**:
+negative is flats (D♭ = −5, A♭ = −4), positive is sharps; the printed notation is shown beside
+it for the reader. The function returns `fifths + offset` (+2 for B♭, +3 for E♭) and, when the
+result exceeds 7, subtracts 12 — which is the whole respell rule: 8 → −4 (A♭), 9 → −3 (E♭).
+
+| Concert | B♭ sax reads | E♭ sax reads |
+|---|---|---|
+| C (0) | D (2♯) | A (3♯) |
+| G (1♯) | A (3♯) | E (4♯) |
+| D (2♯) | E (4♯) | B (5♯) |
+| A (3♯) | B (5♯) | F♯ (6♯) |
+| E (4♯) | F♯ (6♯) | C♯ (7♯) |
+| B (5♯) | C♯ (7♯) | A♭ (4♭) ← 8♯ wraps |
+| F♯ (6♯) | A♭ (4♭) ← 8♯ wraps | E♭ (3♭) ← 9♯ wraps |
+| D♭ (5♭) | E♭ (3♭) | B♭ (2♭) |
+| F (1♭) | G (1♯) | D (2♯) |
+| B♭ (2♭) | C (0) | G (1♯) |
+| E♭ (3♭) | F (1♭) | C (0) |
+| A♭ (4♭) | B♭ (2♭) | F (1♭) |
+
+C♯ and C♭ major are enharmonic duplicates of D♭ and B and are omitted; the page says so
+rather than implying twelve rows are every key.
+
+**Sound.** Two detuned sawtooths through a lowpass, short attack, ~0.9 s decay, at the
+**concert** pitch of the selected sax, with the first-touch unlock and `resume()`-before-
+schedule pattern that InstPiano needed for Safari/iOS. A reference beep, not an instrument —
+the page says so.
+
+**Rendering.** Hand-drawn SVG, **no abcjs**.
+
+- *Chart mode — stacked, printed style* (user's choice): all 33 rows (34 on baritone) in one
+  scrollable list, low B♭ first, F♯6 last. Each row is `written name · staff fragment · key
+  column · concert name`.
+- *Geometry, pinned:* the key column is **118 px wide** and stacks twelve key positions at an
+  **18 px pitch** with **13 px** circles — octave, palm cluster (E♭, D, F), LH 1-2-3, a divider,
+  RH 1-2-3, pinky row — i.e. ~232 px tall, which is what sets **row height 232 px** (every row
+  identical, since every row carries the same diagram). Tapping a row adds a 22 px readout line
+  to that row only; the list reflows in normal flow, so nothing overlaps and the sticky headers
+  are unaffected.
+- *Scroller:* `.chart-scroll { max-height: 72vh; overflow: auto }` — the list scrolls inside the
+  page instead of making the document ~8 000 px tall.
+- *Sub-headers:* sticky, generated from the rows and never typed: `written <octave> · <first
+  row>–<last row>`. The end groups are partial, and the first one differs by instrument —
+  "written 3 · B♭3–B3" on soprano/alto/tenor, "written 3 · A3–B3" on baritone.
+- *Readout:* the tapped row expands to `B♭3 (58) → A♭2 (44) · 103.83 Hz · <pinky keys>` —
+  written name and MIDI, concert name and MIDI, the frequency of the **concert** pitch, and the
+  pinky keys that row's fingering actually closes. The key list is read from the row at render
+  time, never typed into the copy: naming keys here would be precisely the from-memory row this
+  section forbids.
+- *Grand staff split (concert):* C4 and above on the **treble** staff, with C4 itself drawn on
+  the treble's first ledger line below; B3 and below on the bass staff. There is no floating
+  ledger between the staves — a note belongs to exactly one staff, which is what makes the split
+  testable. Two staves means two y-axes; InstPiano's helper is reused **per staff**, never
+  across both.
+
+### Proof test
+
+**A. In-browser probe.** The probe is `index.html` plus one appended `<script>`, written to
+**`~/Documents/Hermes/myProject/Pitchy/probe/probe.html`** — outside the repo, so it can never
+be published (ship check B.4 asserts `instsax/` holds nothing but `index.html`). It is served by
+`python3 -m http.server 8097` from that directory and driven headless:
+
+```
+chrome --headless=new --dump-dom --virtual-time-budget=4000 \
+       --window-size=<W>,1200 "http://localhost:8097/probe.html?sax=<id>&w=<W>"
+```
+
+The script sets `document.title = 'PROBE-RUNNING'` on its first line, reads `?sax=` and `?w=`,
+applies the selection, measures **`innerWidth` itself**, and finishes with
+`PASS sax=<id> wReq=<W> wAct=<measured>` or `FAIL sax=<id> wReq=<W> wAct=<measured> : <first
+failure>`. Three properties matter: the verdict names the width it actually measured (a clamped
+or ignored `--window-size` shows up as `wAct`), any title that is neither `PASS…` nor `FAIL…` —
+including the sentinel left by a timeout — counts as a failure, and the whole probe body sits in
+`try/catch` so an exception before the first assertion still produces `FAIL … : exception <msg>`.
+The runner makes **eight invocations** (four saxes × W = 1440, 500) and requires all eight to
+report `PASS` with `wAct` within ±2 of `wReq`.
+
+1. Rows present: 33 for soprano/alto/tenor, 34 for baritone; lowest row reads B♭3 on the first
+   three and **A3 on baritone** (integer keys sort ascending, so this is asserted per instrument,
+   not globally); and the first sub-header's text names the first rendered row. The sub-headers
+   are generated from the rows — never typed — so the baritone's "written 3 · A3–B3" falls out
+   of the data rather than being a second place to keep in sync.
+2. Every key id in every row exists in the drawn inventory, and every drawn id appears in at
+   least one row **except** those in `ALTERNATES` (an open set — step 1 may add to it) —
+   checked in both directions.
+3. No two adjacent rows have identical key sets — the shape that let C♯4 pass as D4. (A strict
+   subset is *normal and correct* here: D4's six fingers are a subset of C♯4's, and low B♭'s
+   keys are a subset of low B's, so subsetting must not be asserted against.)
+4. The twelve spot-checked rows match the pinned table key for key: A3, B♭3, B3, C4, C♯4, D4,
+   G♯4, C♯5, D5, F♯5, F6, F♯6 — low register, octave-key boundary and palm-key top included.
+5. Concert endpoints per sax — 56/88, 49/81, 44/76, 37/69, and 36/69 for baritone with low A —
+   **and the clef configuration**: one staff (treble) for soprano, two for alto/tenor/baritone,
+   with C4 (MIDI 60) drawn on the **treble** staff (its first ledger line below) — for all four,
+   soprano included.
+6. Transposition: the page's **function** `writtenKey(fifths, family)` is called with the signed
+   fifths of all 12 concert keys and compared against the pinned table — not a pasted table
+   compared with itself. The caller's sign convention is asserted in the same test (D♭ is −5,
+   not 5), and the page's prose states the ≥ 8♯ respell rule.
+7. At **both** widths: `documentElement.scrollWidth <= innerWidth + 1` (the tolerance keeps a
+   classic scrollbar from failing a correct page), every row laid out, and **all row heights
+   equal to each other within 1 px** (so "fixed height" is a tested claim, not an adjective).
+   At 1440 the chart's own scroller must additionally **fit** horizontally
+   (`scrollWidth <= clientWidth`); at 500 it may scroll by design (`scrollWidth > clientWidth`
+   allowed) with every row still laid out.
+8. The reed section's size line changes with the selected instrument and all four names are
+   distinct (soprano ≠ alto ≠ tenor ≠ baritone).
+
+**B. Ship checks — shell, after push, not runnable from the page:**
+
+1. Poll `https://fred09280928.github.io/pitchy/instsax/` until it returns 200 (Pages rebuild
+   takes ~30–90 s) rather than assuming the first request is live.
+2. `shasum -a 256` the **deployed** file against the **unprobed** local `instsax/index.html` —
+   comparing against the probe copy would fail by construction.
+3. Fetch the site home page and assert it carries `href="instsax/"` with the "Sax Intro" label —
+   a page nobody can reach is not shipped.
+4. Assert `instsax/` contains nothing but `index.html` — the probe copy lives outside the repo
+   and must never be served.
+5. Screenshot the live URL and read it.
+
+### Implementation steps
+1. ~~Draft the 34 rows and reconcile the inventory.~~ **Done and pinned above** — transcribed
+   from two independent charts by parser, diffed note for note (32 shared notes, 0
+   disagreements), inventory reconciled to 24 keys. **Still to do: the user's spot-check** of
+   twelve rows spanning the range — A3, B♭3, B3, C4, C♯4, D4, G♯4, C♯5, D5, F♯5, F6, F♯6.
+2. Build `instsax/index.html` skeleton: selector, the four sections, sticky jump-nav,
+   InstPiano's card idiom and palette.
+3. Draw the key column + side circles from the reconciled inventory; render one verified row.
+4. Stacked row renderer: 33/34 rows, each `written name · staff fragment (with ledger lines) ·
+   key column · concert name`; octave sub-headers; fixed row height; tapping a row plays it and
+   expands its readout line.
+5. Range component: written treble staff; concert staff (one or two) with the C4 split and two
+   y-axes, InstPiano's helper reused per staff.
+6. Transposition as a function — `writtenKey(concertFifths, family)` with the ≥ 8♯ respell —
+   rendered from it, with the rule in words under the table.
+7. Reeds table + per-instrument size line; the four basics blocks.
+8. Wire the selector: range, chart, readout, transposition emphasis **and the reed size line**
+   re-render (the strength table and the basics do not).
+9. Sound: reed voice at concert pitch, first-touch unlock.
+10. Add the 🎷 Sax Intro card to the site home page and link `instsax/`.
+11. Run proof test A (eight runs), then ship checks B; screenshot the live URL at 1440 and
+    500 px and play one note on a phone to confirm the unlock.
+
+### Risks
+
+- **The fingering table is the only place a real error can hide.** Mitigated by step 1 (source:
+  published chart), the user's spot-check, the adjacency test and the pinned goldens.
+- **Baritone low A** is not universal, and **the high F♯ key is not either** — student and older
+  horns stop at F, so F♯6 is a real top note only on instruments that carry `hiF#`. The page
+  says this rather than implying every sax reaches F♯6 by key.
+- **Hand assignment of pinky/thumb keys** is drafted above and settled by the chart in step 1.
+- **Sax timbre from oscillators** will not convince a player; it is a reference beep and the
+  page says so.
+
+### Resolved with the user
+
+Chart mode: **all 33/34 rows stacked as a printed-style chart, scrolled vertically** (not one
+note at a time). The rest of the data model is unchanged.
 
 ---
 
