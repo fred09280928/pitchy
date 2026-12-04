@@ -273,23 +273,31 @@ exercises · all-four comparison views.
 
 1. **One instrument at a time.** Selector (Soprano / Alto / Tenor / Baritone) at the top;
    no side-by-side range comparison anywhere.
-2. **Range is the written staff only** (revised by the user 2026-12-04). Every note of the
+2. **Selector = four cards, name + transposing key on the left, the instrument on the right**
+   (revised by the user 2026-12-04). Each card reads `Alto` / `E♭ (−9)` where the number is
+   **semitones below written pitch** (B♭ −2, E♭ −9, B♭ −14, E♭ −21), and its right half carries a
+   silhouette of that horn. The silhouettes are **inline SVG paths, not image files** — the page
+   stays self-contained: soprano straight with a small flared bell, alto curved, tenor adds a neck
+   loop, baritone the widest bell. They have to stay distinguishable at 88 px, so the cue is the
+   bell (16 / 18 / 25 wide) and the loop, never colour. No word-form interval on the card — the
+   readout under the selector names it ("transposes down a major 6th (−9 semitones)").
+3. **Range is the written staff only** (revised by the user 2026-12-04). Every note of the
    range is drawn left to right — not just the endpoints — with a **Natural / Chromatic**
    switch: naturals only, or every semitone. The earlier concert staff (treble for soprano,
    grand staff for the rest) was built and then **removed at the user's request**; concert
    pitch now appears only in the transposition section and each chart row's readout.
-3. **Fingering = one vertical column** (octave/thumb, left hand, rule, right hand, pinky
+4. **Fingering = one vertical column** (octave/thumb, left hand, rule, right hand, pinky
    block), side keys as small circles beside the column, **binary** filled/hollow, every key
    labelled, the written note drawn on a staff beside it, click to hear.
-4. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯) — with accidental
+5. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯) — with accidental
    counts and the rule stated as words the page explains, including the respell convention:
    **a written signature beyond 7♯ is spelled as its enharmonic flat key** (8♯ → 4♭, 9♯ → 3♭),
    which is what three cells need. The selected instrument's family column is emphasised.
-5. **Reeds: five rows** (2 / 2.5 / 3 / 3.5 / 4), one line each, brand-agnostic (a Vandoren 3
+6. **Reeds: five rows** (2 / 2.5 / 3 / 3.5 / 4), one line each, brand-agnostic (a Vandoren 3
    is not a Rico 3), plus a one-line **size note for the selected instrument** — soprano, alto,
    tenor and baritone reeds are four different products and none is interchangeable with
    another, so the section does answer "which reed" for the sax on screen.
-6. **Basics: four short blocks** — history, anatomy and materials (brass body, pads, neck
+7. **Basics: four short blocks** — history, anatomy and materials (brass body, pads, neck
    cork), care, how the four types differ.
 
 ### Deferred — confirm later (2026-12-04, user's call)
