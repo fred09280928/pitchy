@@ -273,13 +273,11 @@ exercises · all-four comparison views.
 
 1. **One instrument at a time.** Selector (Soprano / Alto / Tenor / Baritone) at the top;
    no side-by-side range comparison anywhere.
-2. **Range shows written and concert staves**, and only the clef(s) each range occupies.
-   Written is treble for all four. Concert: soprano fits treble; **alto, tenor and baritone
-   get a grand staff** — the discriminator is ledger lines, not span (every concert range is
-   the same 32 semitones; soprano's A♭3 sits two ledger lines under the treble staff, alto's
-   D♭3 sits four, and tenor's A♭2 / baritone's D♭2 are bass-clef notes with high tops).
-   No 8va substitutes: the page's job is written ↔ concert mapping, so nothing may pretend
-   the octave differs.
+2. **Range is the written staff only** (revised by the user 2026-12-04). Every note of the
+   range is drawn left to right — not just the endpoints — with a **Natural / Chromatic**
+   switch: naturals only, or every semitone. The earlier concert staff (treble for soprano,
+   grand staff for the rest) was built and then **removed at the user's request**; concert
+   pitch now appears only in the transposition section and each chart row's readout.
 3. **Fingering = one vertical column** (octave/thumb, left hand, rule, right hand, pinky
    block), side keys as small circles beside the column, **binary** filled/hollow, every key
    labelled, the written note drawn on a staff beside it, click to hear.
@@ -450,11 +448,10 @@ the page says so.
   pinky keys that row's fingering actually closes. The key list is read from the row at render
   time, never typed into the copy: naming keys here would be precisely the from-memory row this
   section forbids.
-- *Grand staff split (concert):* C4 and above on the **treble** staff, with C4 itself drawn on
-  the treble's first ledger line below; B3 and below on the bass staff. There is no floating
-  ledger between the staves — a note belongs to exactly one staff, which is what makes the split
-  testable. Two staves means two y-axes; InstPiano's helper is reused **per staff**, never
-  across both.
+- *Range staff:* one treble staff, every note drawn as a notehead with its accidental and name
+  underneath. Natural mode drops the accidentals (19 notes: B3–F6); chromatic mode draws all 33
+  (34 on baritone, which starts at A3). The note count is printed beside the switch, so the mode
+  is verifiable at a glance.
 
 ### Proof test
 
@@ -491,10 +488,9 @@ report `PASS` with `wAct` within ±2 of `wReq`.
    keys are a subset of low B's, so subsetting must not be asserted against.)
 4. The twelve spot-checked rows match the pinned table key for key: A3, B♭3, B3, C4, C♯4, D4,
    G♯4, C♯5, D5, F♯5, F6, F♯6 — low register, octave-key boundary and palm-key top included.
-5. Concert endpoints per sax — 56/88, 49/81, 44/76, 37/69, and 36/69 for baritone with low A —
-   **and the clef configuration**: one staff (treble) for soprano, two for alto/tenor/baritone,
-   with C4 (MIDI 60) drawn on the **treble** staff (its first ledger line below) — for all four,
-   soprano included.
+5. The range staff draws exactly 19 naturals in natural mode and 33 in chromatic mode (20 and 34
+   on baritone), the printed count matches the noteheads, and the concert endpoints still read
+   56/88, 49/81, 44/76, 37/69 (36/69 on baritone with low A) in the chart readout.
 6. Transposition: the page's **function** `writtenKey(fifths, family)` is called with the signed
    fifths of all 12 concert keys and compared against the pinned table — not a pasted table
    compared with itself. The caller's sign convention is asserted in the same test (D♭ is −5,

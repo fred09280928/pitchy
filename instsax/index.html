@@ -59,7 +59,13 @@
   .clef{font-family:Georgia,'Times New Roman',serif;fill:#5f5f56}
   .brace{stroke:#6f6f62;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
   .nh{fill:var(--ink);stroke:var(--paper);stroke-width:1.2}
-  .nametag{font:600 9px -apple-system,sans-serif;fill:#63636e}
+  .nametag{font:600 8px -apple-system,sans-serif;fill:#63636e}
+  .acc{font:700 10px Georgia,serif;fill:#2f2f38;text-anchor:middle}
+  .rangetools{display:flex;align-items:center;gap:6px;margin:2px 0 10px}
+  .rangetools button{font-size:.76rem;padding:5px 12px;border-radius:7px;cursor:pointer;
+    background:#101a30;color:var(--text-secondary);border:1px solid rgba(255,255,255,.12)}
+  .rangetools button.on{background:var(--surface);color:#fff;border-color:var(--accent)}
+  .rn-count{font-size:.72rem;color:var(--text-secondary);margin-left:4px}
   .span-line{stroke:#c9c4b6;stroke-width:1.4;stroke-dasharray:4 3}
 
   /* fingering chart */
@@ -68,14 +74,14 @@
   .chart{min-width:560px}
   .octhead{position:sticky;top:0;z-index:3;background:#0d1526;border-bottom:1px solid rgba(255,255,255,.07);
     padding:5px 12px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#8fa0bb}
-  .row{display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid rgba(255,255,255,.05);
+  .row{display:flex;align-items:center;gap:14px;padding:6px 12px;max-width:790px;border-bottom:1px solid rgba(255,255,255,.05);
     cursor:pointer}
   .row:hover{background:rgba(68,136,255,.08)}
   .row.playing{background:rgba(68,136,255,.16)}
   .rname{flex:none;width:56px;font-size:.95rem;font-weight:700;color:var(--paper);font-variant-numeric:tabular-nums}
   .rname span{display:block;font-size:.62rem;font-weight:500;color:var(--text-secondary)}
   svg.rstaff{flex:none;width:128px;height:92px;background:var(--paper);border-radius:6px}
-  svg.rkeys{flex:none;width:200px;height:200px}
+  svg.rkeys{flex:none;width:200px;height:224px}
   .rconcert{flex:1 1 auto;min-width:78px;font-size:.8rem;color:var(--text-secondary);line-height:1.4}
   .rconcert b{display:block;font-size:.95rem;color:var(--paper);font-weight:700}
   .rkeys circle,.rkeys rect{stroke-width:1.6}
@@ -132,14 +138,12 @@
 
   <section class="card" id="range">
     <h2>Range <span class="h">tap any row below to hear its concert pitch</span></h2>
-    <div class="rangerow">
-      <div class="rangelabel">Written<span>treble clef · all four</span></div>
-      <svg class="staff" id="writtenStaff" viewBox="0 0 640 156" preserveAspectRatio="xMinYMid meet"></svg>
+    <div class="rangetools" id="rangeTools">
+      <button data-mode="natural" class="on">Natural</button>
+      <button data-mode="chromatic">Chromatic</button>
+      <span class="rn-count" id="rnCount"></span>
     </div>
-    <div class="rangerow">
-      <div class="rangelabel">Sounds<span id="concertClef">concert</span></div>
-      <svg class="staff" id="concertStaff" viewBox="0 0 640 300" preserveAspectRatio="xMinYMid meet"></svg>
-    </div>
+    <svg class="staff rangestaff" id="writtenStaff" viewBox="0 0 960 210" preserveAspectRatio="xMinYMid meet"></svg>
 
     <h2 class="tight">Fingering chart <span class="h">33 rows · 34 on baritone · low B♭ first</span></h2>
     <div class="chart-scroll"><div class="chart" id="chart"></div></div>
@@ -221,29 +225,29 @@ const FINGERING = {
 
 /* key geometry inside a 200 × 200 box — a compact column, reference-style */
 const KEYS = {
-  'oct':   {x:100, y:12,  label:'8',   r:9},
-  'pEb':   {x:62,  y:30,  label:'E♭',  r:7},
-  'pD':    {x:100, y:32,  label:'D',   r:7},
-  'pF':    {x:138, y:30,  label:'F',   r:7},
-  'l1':    {x:100, y:56,  label:'1',   r:9},
-  'l2':    {x:100, y:78,  label:'2',   r:9},
-  'l3':    {x:100, y:100, label:'3',   r:9},
-  'r1':    {x:100, y:130, label:'1',   r:9},
-  'r2':    {x:100, y:152, label:'2',   r:9},
-  'r3':    {x:100, y:174, label:'3',   r:9},
-  'sC':    {x:62,  y:52,  label:'C',   r:6, side:1},
-  'bis':   {x:62,  y:70,  label:'bis', r:6, side:1},
-  'sF':    {x:62,  y:88,  label:'F',   r:6, side:1},
-  'sBb':   {x:138, y:52,  label:'B♭',  r:6, side:1},
-  'sE':    {x:138, y:122, label:'E',   r:6, side:1},
-  'sF#':   {x:138, y:140, label:'F♯',  r:6, side:1},
-  'hiF#':  {x:138, y:158, label:'F♯h', r:6, side:1},
-  'lowA':  {x:26,  y:190, label:'A',   r:6, side:1},
-  'lowBb': {x:52,  y:190, label:'B♭',  r:6, side:1},
-  'lowB':  {x:74,  y:190, label:'B',   r:6, side:1},
-  'lowC#': {x:96,  y:190, label:'C♯',  r:6, side:1},
-  'lowC':  {x:120, y:190, label:'C',   r:6, side:1},
-  'lowEb': {x:144, y:190, label:'E♭',  r:6, side:1}
+  'oct':   {x:100, y:13,  label:'8',   r:11},
+  'pEb':   {x:62,  y:30,  label:'E♭',  r:9},
+  'pD':    {x:100, y:32,  label:'D',   r:9},
+  'pF':    {x:138, y:30,  label:'F',   r:9},
+  'l1':    {x:100, y:58,  label:'1',   r:11},
+  'l2':    {x:100, y:82,  label:'2',   r:11},
+  'l3':    {x:100, y:106, label:'3',   r:11},
+  'r1':    {x:100, y:140, label:'1',   r:11},
+  'r2':    {x:100, y:164, label:'2',   r:11},
+  'r3':    {x:100, y:188, label:'3',   r:11},
+  'sC':    {x:62,  y:52,  label:'C',   r:8, side:1},
+  'bis':   {x:62,  y:70,  label:'bis', r:8, side:1},
+  'sF':    {x:62,  y:88,  label:'F',   r:8, side:1},
+  'sBb':   {x:138, y:52,  label:'B♭',  r:8, side:1},
+  'sE':    {x:138, y:122, label:'E',   r:8, side:1},
+  'sF#':   {x:138, y:140, label:'F♯',  r:8, side:1},
+  'hiF#':  {x:138, y:158, label:'F♯h', r:8, side:1},
+  'lowA':  {x:26,  y:206, label:'A',   r:8, side:1},
+  'lowBb': {x:52,  y:206, label:'B♭',  r:8, side:1},
+  'lowB':  {x:74,  y:206, label:'B',   r:8, side:1},
+  'lowC#': {x:96,  y:206, label:'C♯',  r:8, side:1},
+  'lowC':  {x:120, y:206, label:'C',   r:8, side:1},
+  'lowEb': {x:144, y:206, label:'E♭',  r:8, side:1}
 };
 
 /* ── pitch helpers ──────────────────────────────────────────────────────── */
@@ -267,65 +271,14 @@ const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const SPACE = 9, HALF = SPACE / 2;
 const TREBLE_BOTTOM = 30, BASS_BOTTOM = 18;   // diatonic index of the bottom line
 
-function staffLines(topY){ return [0,1,2,3,4].map(i => topY + i*SPACE); }
-
-function drawStaff(box, opts){
-  const { x0, x1, clefs, notes, baseY, bracket } = opts;
-  let out = '';
-  const trebleTop = baseY.treble - 4*SPACE;
-  staffLines(trebleTop).forEach(y => out += `<line class="staff-line" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`);
-  out += `<text class="clef" x="${x0+4}" y="${baseY.treble+14}" font-size="${SPACE*7}">𝄞</text>`;
-  if (clefs === 2){
-    const bassTop = baseY.bass - 4*SPACE;
-    staffLines(bassTop).forEach(y => out += `<line class="staff-line" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`);
-    out += `<text class="clef" x="${x0+5}" y="${baseY.bass+8}" font-size="${SPACE*4}">𝄢</text>`;
-    const bTop = trebleTop, bBot = baseY.bass, bMid = (bTop + bBot) / 2;
-    out += `<path class="brace" d="M ${x0-4} ${bTop} C ${x0-20} ${bTop+12}, ${x0-20} ${bMid-16}, ${x0-8} ${bMid}
-      C ${x0-20} ${bMid+16}, ${x0-20} ${bBot-12}, ${x0-4} ${bBot}"/>`;
-  }
-  const yOf = d => (clefs === 2 && d < 28) ? baseY.bass - (d - BASS_BOTTOM) * HALF
-                                          : baseY.treble - (d - TREBLE_BOTTOM) * HALF;
-  const topLineD = clefs === 2 ? 26 : 34, botLineD = clefs === 2 ? 18 : 30;
-
-  notes.forEach((n, i) => {
-    const d = diatonic(n.midi);
-    const x = notes.length === 1 ? (x0 + x1) / 2 : x0 + 70 + i * ((x1 - x0 - 120) / Math.max(1, notes.length - 1));
-    const y = yOf(d);
-    // ledger lines
-    const lo = Math.min(d, botLineD), hi = Math.max(d, topLineD);
-    for (let s = botLineD - 2; s >= lo; s -= 2){
-      const ly = yOf(s);
-      out += `<line class="ledger" x1="${x-11}" x2="${x+11}" y1="${ly}" y2="${ly}"/>`;
-    }
-    for (let s = topLineD + 2; s <= hi; s += 2){
-      const ly = yOf(s);
-      out += `<line class="ledger" x1="${x-11}" x2="${x+11}" y1="${ly}" y2="${ly}"/>`;
-    }
-    const acc = /♯/.test(n.label) ? '♯' : /♭/.test(n.label) ? '♭' : '';
-    if (acc) out += `<text class="nametag" x="${x-16}" y="${y+3.4}">${acc}</text>`;
-    out += `<ellipse class="nh" cx="${x}" cy="${y}" rx="5.6" ry="4.1"/>`;
-    const up = d < (clefs === 2 ? 24 : 31);
-    out += `<text class="nametag" x="${x}" y="${up ? y + 24 : y - 12}" text-anchor="middle">${n.label}</text>`;
-  });
-
-  if (bracket){
-    const xa = x0 + 70, xb = x0 + 70 + (x1 - x0 - 120);
-    const by = (clefs === 2 ? baseY.treble - 4 * SPACE : baseY.treble - 4 * SPACE) - 18;
-    out += `<line class="span-line" x1="${xa}" x2="${xb}" y1="${by}" y2="${by}"/>`;
-    out += `<line class="span-line" x1="${xa}" x2="${xa}" y1="${by}" y2="${by + 8}"/>`;
-    out += `<line class="span-line" x1="${xb}" x2="${xb}" y1="${by}" y2="${by + 8}"/>`;
-  }
-  box.innerHTML = out;
-}
-
 /* ── key column ─────────────────────────────────────────────────────────── */
 function keyColumn(pressed){
   const on = new Set(pressed);
-  let out = `<line class="krule" x1="82" x2="118" y1="115" y2="115"/>`;
+  let out = `<line class="krule" x1="80" x2="120" y1="122" y2="122"/>`;
   for (const [id, k] of Object.entries(KEYS)){
     const filled = on.has(id);
     out += `<circle class="${filled ? 'k-on' : 'k-off'} ${k.side ? 'k-side' : 'k-main'}" cx="${k.x}" cy="${k.y}" r="${k.r}"/>`;
-    out += `<text class="klabel" x="${k.x}" y="${k.y + 0.5}" style="font-size:${k.r > 8 ? 9 : 6.5}px;fill:${filled ? '#fff' : '#c8d3e6'}">${k.label}</text>`;
+    out += `<text class="klabel" x="${k.x}" y="${k.y + 0.5}" style="font-size:${k.r > 9 ? 10 : 7}px;fill:${filled ? '#fff' : '#c8d3e6'}">${k.label}</text>`;
   }
   return out;
 }
@@ -351,8 +304,6 @@ function renderReadout(){
   document.getElementById('roMeta').innerHTML =
     `Written <b>B♭3–F♯6</b> · sounds <b>${nameOf(lo, 1)}–${nameOf(s.concert[1], 1)}</b>` +
     ` · transposes down ${s.interval} (${s.delta} semitones)`;
-  document.getElementById('concertClef').textContent =
-    s.grand ? 'bass + treble' : 'treble clef';
 }
 
 const NAMES = ['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
@@ -362,30 +313,50 @@ function nameOf(midi, flat){
   return pc + (Math.floor(midi / 12) - 1);
 }
 
-const T_BASE = 118, B_BASE = 214;
-function yOnStaff(d, grand){
-  return (grand && d < 28) ? B_BASE - (d - 18) * HALF : T_BASE - (d - 30) * HALF;
+let rangeMode = 'natural';
+const NATURAL_PC = new Set([0, 2, 4, 5, 7, 9, 11]);   // C D E F G A B
+
+function rangeNotes(){
+  const lo = sax().id === 'baritone' ? 57 : 58;
+  const out = [];
+  for (let m = lo; m <= 90; m++){
+    if (rangeMode === 'natural' && !NATURAL_PC.has(m % 12)) continue;
+    out.push(m);
+  }
+  return out;
 }
+
 function renderRange(){
-  const ws = document.getElementById('writtenStaff');
-  ws.setAttribute('viewBox', `0 0 640 ${Math.max(150, yOnStaff(diatonic(58), false) + 48)}`);
-  drawStaff(ws, {
-    x0: 40, x1: 620, clefs: 1, baseY: { treble: T_BASE },
-    notes: [ { midi: 58, label: 'B♭3' }, { midi: 90, label: 'F♯6' } ],
-    bracket: [58, 90]
+  const box = document.getElementById('writtenStaff');
+  const midis = rangeNotes();
+  const TOP = 46, BOT = TOP + 4 * SPACE;              // bottom line = E4 (d 30)
+  const x0 = 96, x1 = 936;
+  const step = midis.length > 1 ? (x1 - x0) / (midis.length - 1) : 0;
+  const yOf = d => BOT - (d - 30) * HALF;
+  let out = '';
+  for (let i = 0; i < 5; i++){
+    const y = TOP + i * SPACE;
+    out += `<line class="staff-line" x1="${x0 - 56}" x2="${x1 + 12}" y1="${y}" y2="${y}"/>`;
+  }
+  out += `<text class="clef" x="${x0 - 54}" y="${BOT + 20}" font-size="${SPACE * 7}">𝄞</text>`;
+
+  midis.forEach((m, i) => {
+    const d = diatonic(m), x = x0 + i * step, y = yOf(d);
+    for (let sp = 28; sp >= d; sp -= 2)
+      out += `<line class="ledger" x1="${x - 7}" x2="${x + 7}" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
+    for (let sp = 40; sp <= d; sp += 2)
+      out += `<line class="ledger" x1="${x - 7}" x2="${x + 7}" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
+    const nm = nameOf(m);
+    const acc = /♯/.test(nm) ? '♯' : /♭/.test(nm) ? '♭' : '';
+    if (acc) out += `<text class="acc" x="${x - 9}" y="${y + 3.4}">${acc}</text>`;
+    out += `<ellipse class="nh" cx="${x}" cy="${y}" rx="5.2" ry="3.9"/>`;
+    out += `<text class="nametag" x="${x}" y="${BOT + 34}" text-anchor="middle">${nm}</text>`;
   });
 
-  const s = sax();
-  const lo = s.withLowA ? s.withLowA[0] : s.concert[0], hi = s.concert[1];
-  const cs = document.getElementById('concertStaff');
-  const lowY = Math.max(yOnStaff(diatonic(lo), s.grand), yOnStaff(diatonic(hi), s.grand));
-  cs.setAttribute('viewBox', `0 0 640 ${Math.max(200, lowY + 48)}`);
-  drawStaff(cs, {
-    x0: 40, x1: 620, clefs: s.grand ? 2 : 1,
-    baseY: { treble: T_BASE, bass: B_BASE },
-    notes: [ { midi: lo, label: nameOf(lo, 1) }, { midi: hi, label: nameOf(hi, 1) } ],
-    bracket: [lo, hi]
-  });
+  box.innerHTML = out;
+  box.setAttribute('viewBox', `0 0 960 ${BOT + 52}`);
+  document.getElementById('rnCount').textContent =
+    `${midis.length} notes · ${rangeMode === 'natural' ? 'naturals only' : 'every semitone'}`;
 }
 
 function miniStaff(midi){
@@ -425,7 +396,7 @@ function renderChart(){
     html += `<div class="row" data-midi="${m}">
       <div class="rname">${row.name}<span>${m}</span></div>
       <svg class="rstaff" viewBox="0 0 128 92">${miniStaff(m)}</svg>
-      <svg class="rkeys" viewBox="0 0 200 200">${keyColumn(row.keys)}</svg>
+      <svg class="rkeys" viewBox="0 0 200 224">${keyColumn(row.keys)}</svg>
       <div class="rconcert"><b>${nameOf(concert, 1)}</b>sounds · MIDI ${concert}</div>
     </div>`;
   }
@@ -557,9 +528,18 @@ async function play(midi){
 }
 
 /* ── boot ───────────────────────────────────────────────────────────────── */
+function renderRangeTools(){
+  document.querySelectorAll('#rangeTools button').forEach(b =>
+    b.addEventListener('click', () => {
+      rangeMode = b.dataset.mode;
+      document.querySelectorAll('#rangeTools button').forEach(x => x.classList.toggle('on', x === b));
+      renderRange();
+    }));
+}
 function render(){
   renderSelector();
   renderReadout();
+  renderRangeTools();
   renderRange();
   renderChart();
   renderTranspose();
