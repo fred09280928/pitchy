@@ -317,7 +317,22 @@ exercises · all-four comparison views.
    counts and the rule stated as words the page explains. Rows are listed **root by root, C
    upward** (C, D♭, D, E♭, E, F, F♯, G, A♭, A, B♭, B), not in circle-of-fifths order; the fifths
    value drives the arithmetic only, so re-sorting the list changes the reading order and nothing
-   else. Including the respell convention:
+   else.
+   Under it sits the **key-signature matrix**: three rows (concert, E♭ sax reads, B♭ sax reads) by
+   twelve columns, every cell a signature on a staff plus its key name, so a column is one piece
+   of music and a row is one instrument.
+   - **Engraved with abcjs, not hand-drawn.** A first pass drew the clef as Georgia's `𝄞` and the
+     accidentals as text `♯`/`♭` inside a fixed viewBox; the user spotted the wrong proportions
+     immediately ("the one in Key Signature looks much better"). The Key Signature page engraves
+     with `abcjs-basic-min.js`, so `instsax/` carries its own copy of that file and each cell is
+     `ABCJS.renderAbc` of `X:1 / M:none / L:1/4 / K:<key> / V:1 clef=treble / x4` — the silent bar
+     gives the staff its width, the key supplies clef and accidentals.
+   - **One staffwidth for all twelve** (118). abcjs widens a staff that needs more room — a
+     seven-sharp key came out ~114 wide against ~88 for C — and stretching each SVG to 100% then
+     gave the cells four different heights. Fixed width ⇒ one geometry ⇒ one height.
+   - The table is fluid (`width:100%`) with a 720 px floor under 760 px, so desktop shows all
+     twelve columns and a phone scrolls them.
+   Including the respell convention:
    **a written signature beyond 7♯ is spelled as its enharmonic flat key** (8♯ → 4♭, 9♯ → 3♭),
    which is what three cells need. The selected instrument's family column is emphasised.
 6. **Reeds: five rows** (2 / 2.5 / 3 / 3.5 / 4), one line each, brand-agnostic (a Vandoren 3
