@@ -87,7 +87,15 @@
   .fcell:hover{background:rgba(68,136,255,.10)}
   .fcell.playing{background:rgba(68,136,255,.22)}
   svg.fkey{display:block;width:100%;max-width:66px;height:auto}
-  .fname{font-size:.68rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  svg.fstaff{display:block;width:100%;max-width:66px;height:auto;background:var(--paper);
+    border-radius:4px}
+  .sline{stroke:#8b8b7c;stroke-width:.9}
+  .sledger{stroke:#b3b3a6;stroke-width:.9}
+  .snh{fill:var(--ink)}
+  .sacc{font:700 9px Georgia,serif;fill:#2f2f38;text-anchor:middle}
+  /* the two rows mirror each other: notation outward, names facing the gap */
+  .fcell.r2{flex-direction:column-reverse}
+  .fname{font-size:.86rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
   .fname.o0{color:#7fb2e8}  .fname.o1{color:#e8916b}
   .fkey circle{stroke-width:1.5}
   .k-main{stroke:#93a1b8}
@@ -286,6 +294,25 @@ const SPACE = 9, HALF = SPACE / 2;
 const TREBLE_BOTTOM = 30, BASS_BOTTOM = 18;   // diatonic index of the bottom line
 
 /* ── key column ─────────────────────────────────────────────────────────── */
+/* the written note in a 60 × 100 chip: five lines, ledger lines, accidental, notehead */
+function miniNote(midi){
+  const d = diatonic(midi);
+  const TOP = 32, LINE = 8, STEP = 4, BOT = TOP + 4 * LINE;     // bottom line = E4 (d 30)
+  const yOf = dd => BOT - (dd - 30) * STEP;
+  let out = '';
+  for (let i = 0; i < 5; i++)
+    out += `<line class="sline" x1="2" x2="58" y1="${TOP + i * LINE}" y2="${TOP + i * LINE}"/>`;
+  for (let sp = 28; sp >= d; sp -= 2)
+    out += `<line class="sledger" x1="24" x2="36" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
+  for (let sp = 40; sp <= d; sp += 2)
+    out += `<line class="sledger" x1="24" x2="36" y1="${yOf(sp)}" y2="${yOf(sp)}"/>`;
+  const nm = FINGERING[midi].name;
+  const acc = /♯/.test(nm) ? '♯' : /♭/.test(nm) ? '♭' : '';
+  if (acc) out += `<text class="sacc" x="19" y="${yOf(d) + 2.8}">${acc}</text>`;
+  out += `<ellipse class="snh" cx="30" cy="${yOf(d)}" rx="3.8" ry="2.8"/>`;
+  return out;
+}
+
 function keyMini(pressed){
   const on = new Set(pressed);
   let out = `<line class="krule" x1="80" x2="120" y1="122" y2="122"/>`;
@@ -409,8 +436,9 @@ function renderFingering(){
   grid.style.gridTemplateColumns = `repeat(${nCols}, minmax(40px, 1fr))`;
   grid.innerHTML = cols.map(({ m, col, row }) => {
     const f = FINGERING[m], oc = (octOf(m) % 2 + 2) % 2;
-    return `<div class="fcell" style="grid-column:${col + 1};grid-row:${row}" data-midi="${m}"
+    return `<div class="fcell r${row}" style="grid-column:${col + 1};grid-row:${row}" data-midi="${m}"
                  title="${f.name} · sounds ${nameOf(m + s.delta, 1)}">
+      <svg class="fstaff" viewBox="0 0 60 100">${miniNote(m)}</svg>
       <svg class="fkey" viewBox="16 0 138 216">${keyMini(f.keys)}</svg>
       <span class="fname o${oc}">${f.name}</span>
     </div>`;
