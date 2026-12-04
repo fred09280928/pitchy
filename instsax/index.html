@@ -50,7 +50,8 @@
   .kstbl .ksname.easy-bb{color:#7ee08a}
   .kstbl .ksname{display:block;font-size:.72rem;font-weight:700;color:var(--paper);
     margin-top:3px;line-height:1.1}
-  .kstbl tr.on th{color:var(--major)}          /* the row for the selected instrument */
+  .kstbl tr.on th{color:#cfe0ff}               /* the row for the selected instrument — --major exists on
+                                                  the Key Signature page, not here */
   .kstbl tr.on td{background:rgba(68,136,255,.05)}
 
   .credit{font-size:.7rem;line-height:1.7;color:var(--text-secondary);margin:2px 2px 22px;max-width:900px}
@@ -124,14 +125,14 @@
   .krule{stroke:rgba(255,255,255,.22);stroke-width:1.4}
   .krule{stroke:rgba(255,255,255,.16);stroke-width:1}
 
-  /* tables */
-  .tbl{width:100%;border-collapse:collapse;font-size:.82rem}
-  .tbl th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;
-    color:var(--text-secondary);padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.12);font-weight:600}
-  .tbl td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06)}
-  .tbl td.num{font-variant-numeric:tabular-nums;color:var(--text-secondary)}
-  .tbl tr.hi td{background:rgba(68,136,255,.12)}
-  .tbl .wrap-note{font-size:.72rem;color:var(--text-secondary)}
+  /* section header + play button */
+  .sect-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .sect-head h2{margin:0;flex:1 1 auto}
+  .play-btn{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.78rem;
+    font-weight:700;color:var(--text-primary);background:var(--surface);border:1px solid #2b4a7a;
+    border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap;line-height:1.2}
+  .play-btn:hover{border-color:var(--accent)}
+  .play-btn.on{background:rgba(68,136,255,.18);border-color:var(--accent);color:#cfe0ff}
   .note-line{font-size:.78rem;color:var(--text-secondary);margin:8px 0 0;line-height:1.5}
   .reed{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
   .reed b{flex:none;width:44px;color:var(--paper)}
@@ -175,16 +176,16 @@
     </div>
     <svg class="staff rangestaff" id="writtenStaff" viewBox="0 0 960 210" preserveAspectRatio="xMinYMid meet"></svg>
 
-    <h2 class="tight">Fingering chart <span class="h">two octaves stacked — C4 sits over C5, D4 over D5</span></h2>
+    <div class="sect-head">
+      <h2 class="tight">Fingering chart <span class="h">two octaves stacked — C4 sits over C5, D4 over D5</span></h2>
+      <button class="play-btn" id="playScale" title="Play every note in the chart, low to high">🔊 Play scale</button>
+    </div>
     <div class="chart-scroll"><div class="finggrid" id="fingGrid"></div></div>
     <p class="note-line" id="chartNote"></p>
   </section>
 
   <section class="card" id="transpose">
     <h2>Transposition <span class="h">concert key → what this sax reads</span></h2>
-    <table class="tbl" id="tbl"></table>
-    <p class="note-line" id="tblNote"></p>
-
     <div class="ks-scroll"><table class="kstbl" id="ksTbl"></table></div>
     <p class="note-line" id="ksNote"></p>
   </section>
@@ -437,6 +438,7 @@ const pcOf  = m => ((m % 12) + 12) % 12;
    sits in one column across both octaves. Notes below C4 hang to the left of the block,
    notes above the upper octave continue to the right — the shape the range makes. */
 function renderFingering(){
+  stopScale();
   const s = sax();
   const midis = rangeNotes();
   const low  = midis.filter(m => octOf(m) < 4);
@@ -500,22 +502,9 @@ function writtenKey(fifths, offset){
   if (f > 7) f -= 12;                     // 8♯ ≡ 4♭, 9♯ ≡ 3♭
   return keyName(f);
 }
-const accTxt = f => f === 0 ? 'no accidentals' : `${Math.abs(f)} ${f > 0 ? 'sharp' : 'flat'}${Math.abs(f) === 1 ? '' : 's'}`;
 
 function renderTranspose(){
   const s = sax(), off = s.family === 'B♭' ? 2 : 3, col = s.family;
-  let rows = '';
-  for (const [name, f] of CONCERT){
-    const b = writtenKey(f, 2), e = writtenKey(f, 3);
-    const mine = col === 'B♭' ? b : e;
-    rows += `<tr class="${mine[1] !== f + (col === 'B♭' ? 2 : 3) ? 'hi' : ''}">
-      <td>${name}<span class="wrap-note"> ${accTxt(f)}</span></td>
-      <td>${b[0]} <span class="wrap-note">${accTxt(b[1])}</span></td>
-      <td>${e[0]} <span class="wrap-note">${accTxt(e[1])}</span></td>
-    </tr>`;
-  }
-  document.getElementById('tbl').innerHTML =
-    `<tr><th>Concert key</th><th>B♭ sax reads</th><th>E♭ sax reads</th></tr>${rows}`;
   const ksCell = (name, isRepeat, cls) =>
     `<td${isRepeat ? ' class="rep"' : ''}><div class="ksart" data-key="${name.replace('♯', '#').replace('♭', 'b')}"></div>
          <span class="ksname${cls ? ' ' + cls : ''}">${name}</span></td>`;
@@ -546,18 +535,15 @@ function renderTranspose(){
   });
 
   document.getElementById('ksNote').innerHTML =
+    `${s.name} is an ${s.family} instrument: <b>add ${off} sharps</b> to the concert key. ` +
     `Read a column downwards: the concert key, then the same music as each sax sees it. ` +
-    `The signature moves by <b>+2 sharps</b> for a B♭ horn and <b>+3</b> for an E♭. ` +
-    `Concert F♯ and B arrive in flat spellings (A♭, E♭) because 8♯ and 9♯ do not exist as signatures. ` +
+    `Concert F♯ and B arrive in flat spellings (A♭, E♭) because 8♯ and 9♯ do not exist as signatures; ` +
+    `C♯ and C♭ major are the same keys as D♭ and B, so they are left out. ` +
     `The last column repeats the first: the twelve keys are a circle, and it closes C → C. ` +
     `<b style="color:#ffd166">Yellow</b> marks a key of three accidentals or fewer in the E♭ row, ` +
     `<b style="color:#7ee08a">green</b> in the B♭ row: C, G, F, D, B♭, A, E♭ — the keys those horns ` +
     `read easily.`;
 
-  document.getElementById('tblNote').innerHTML =
-    `${s.name} is an ${s.family} instrument: <b>add ${off} sharps</b> to the concert key. ` +
-    `A result past 7♯ is spelled as its flat equivalent (8♯ → 4♭, 9♯ → 3♭), which is why ` +
-    `concert B and F♯ come back as A♭ and E♭. C♯ and C♭ major are enharmonic duplicates of D♭ and B and are left out.`;
 }
 
 /* ── reeds ──────────────────────────────────────────────────────────────── */
@@ -616,22 +602,65 @@ function unlock(){
 }
 ['pointerdown','touchstart','keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
 
+/* two slightly detuned saws through a lowpass: the sax's odd harmonics, roughly */
+function toneAt(midi, when, dur, peak = 0.16){
+  const c = audioCtx(), f = hz(midi);
+  [1, 1.003].forEach((det, i) => {
+    const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = f * det;
+    lp.type = 'lowpass'; lp.frequency.value = Math.min(4200, f * 6); lp.Q.value = 0.7;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(peak / (i + 1), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(lp); lp.connect(g); g.connect(c.destination);
+    o.start(when); o.stop(when + dur + 0.05);
+  });
+}
+
 async function play(midi){
   try {
     const c = audioCtx();
     if (c.state === 'suspended'){ const p = c.resume(); if (p && p.then) await p; }
-    const f = hz(midi), t = c.currentTime;
-    [1, 1.003].forEach((det, i) => {
-      const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
-      o.type = 'sawtooth'; o.frequency.value = f * det;
-      lp.type = 'lowpass'; lp.frequency.value = Math.min(4200, f * 6); lp.Q.value = 0.7;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.16 / (i + 1), t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-      o.connect(lp); lp.connect(g); g.connect(c.destination);
-      o.start(t); o.stop(t + 0.95);
-    });
+    toneAt(midi, c.currentTime, 0.9);
   } catch (e) {}
+}
+
+/* ── the whole chart, low to high ────────────────────────────────────────── */
+let scaleRun = null;
+function stopScale(){
+  if (!scaleRun) return;
+  scaleRun.timers.forEach(clearTimeout);
+  scaleRun.cells.forEach(c => c.classList.remove('playing'));
+  scaleRun = null;
+  const b = document.getElementById('playScale');
+  b.classList.remove('on');
+  b.textContent = '🔊 Play scale';
+}
+async function playScale(){
+  if (scaleRun){ stopScale(); return; }              // second click stops
+  const midis = rangeNotes(), s = sax();
+  if (!midis.length) return;
+  const cells = [...document.querySelectorAll('#fingGrid .fcell')];
+  const c = audioCtx();
+  /* schedule only once the clock runs, or every note lands at the same instant — but never wait
+     on resume() forever: blocked autoplay leaves that promise pending and the chart would look dead */
+  if (c.state === 'suspended'){
+    try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) {}
+  }
+  const beat = 0.42, lead = 0.1, t0 = c.currentTime + lead, timers = [];
+  midis.forEach((m, i) => {
+    toneAt(m + s.delta, t0 + i * beat, beat * 0.85);   // concert pitch, like a cell tap
+    const cell = cells.find(x => Number(x.dataset.midi) === m);
+    timers.push(setTimeout(() => {
+      cells.forEach(x => x.classList.remove('playing'));
+      if (cell) cell.classList.add('playing');
+    }, lead * 1000 + i * beat * 1000));
+  });
+  timers.push(setTimeout(stopScale, lead * 1000 + midis.length * beat * 1000 + 150));
+  scaleRun = { timers, cells };
+  const b = document.getElementById('playScale');
+  b.classList.add('on');
+  b.textContent = '■ Stop';
 }
 
 /* ── boot ───────────────────────────────────────────────────────────────── */
@@ -654,6 +683,7 @@ function render(){
   renderReeds();
   renderBasics();
 }
+document.getElementById('playScale').addEventListener('click', playScale);
 render();
 </script>
 </body>

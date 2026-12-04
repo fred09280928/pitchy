@@ -322,12 +322,21 @@ exercises · all-four comparison views.
      the column alignment that is the whole point.
    - Note names keep the octave hues from the range staff (even blue, odd rust); clicking a cell
      plays its concert pitch.
-5. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯) — with accidental
-   counts and the rule stated as words the page explains. Rows are listed **root by root, C
-   upward** (C, D♭, D, E♭, E, F, F♯, G, A♭, A, B♭, B), not in circle-of-fifths order; the fifths
-   value drives the arithmetic only, so re-sorting the list changes the reading order and nothing
-   else.
-   Under it sits the **key-signature matrix**: three rows (concert, E♭ sax reads, B♭ sax reads) by
+   - **Play scale** in the section header walks every note in the current chart, low to high, at
+     concert pitch. Notes are scheduled on the AudioContext clock 0.42 s apart while timers move
+     the `.playing` highlight, so sound and highlight cannot drift; a second click stops it.
+     `renderFingering()` stops it first, because switching horn or mode rebuilds the grid and
+     would otherwise leave timers pointing at cells that no longer exist. `resume()` is raced
+     against a 300 ms timeout — blocked autoplay leaves that promise pending forever, and awaiting
+     it silently killed the whole run.
+5. **Transposition is 12 major keys** — concert → B♭ (+2♯) and E♭ (+3♯). The **key-signature
+   matrix is the only table shown**: an earlier text table (concert key, accidental counts, both
+   written keys) was removed once the matrix could say the same thing in notation. Columns run
+   **root by root, C upward** (C, D♭, D, E♭, E, F, F♯, G, A♭, A, B♭, B), not in circle-of-fifths
+   order; the fifths value drives the arithmetic only, so re-sorting the list changes the reading
+   order and nothing else. Accidental counts live on in the golden table below, which is the spec
+   the code is checked against rather than something the reader sees.
+   The matrix: three rows (concert, E♭ sax reads, B♭ sax reads) by
    **thirteen** columns — the twelve keys plus a closing C (C/A/D), because the keys are a circle
    and the table should show it closing C → C; the repeat is separated by a hairline so it reads
    as the loop, not a thirteenth key. Every cell is a signature on a staff plus its key name, so
