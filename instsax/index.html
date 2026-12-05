@@ -141,6 +141,16 @@
   .reedsize b{color:var(--paper)}
   .blocks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .blocks div h3{font-size:.82rem;margin:0 0 4px;color:var(--paper)}
+  .subhead{font-size:.9rem;color:var(--paper);margin:16px 0 8px}
+  .subhead .h{font-size:.72rem;font-weight:400;color:var(--text-secondary);margin-left:6px}
+  .reedbrands{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .rbcol h4{margin:0 0 3px;font-size:.66rem;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--text-secondary);font-weight:700}
+  .rbrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+    padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:.82rem}
+  .rbrow b{color:var(--paper)}
+  .rbrow span{color:var(--text-secondary)}
+  @media (max-width:600px){ .reedbrands{grid-template-columns:1fr} }
   .blocks div p{margin:0;font-size:.8rem;line-height:1.5;color:var(--text-secondary)}
   @media(max-width:640px){ .blocks{grid-template-columns:1fr} .rangelabel{width:74px}
     .row{gap:8px;padding:6px 8px} }
@@ -194,6 +204,9 @@
     <h2>Reeds <span class="h">strength is a scale, not a measurement</span></h2>
     <div id="reedList"></div>
     <p class="reedsize" id="reedSize"></p>
+
+    <h3 class="subhead">What players buy <span class="h">one model per brand — the one it is known for</span></h3>
+    <div class="reedbrands" id="reedBrands"></div>
   </section>
 
   <section class="card" id="basics">
@@ -547,6 +560,26 @@ function renderTranspose(){
 }
 
 /* ── reeds ──────────────────────────────────────────────────────────────── */
+/* The makers' own sites back two of these: Boston Sax Shop calls Black Label the original cut
+   that made their name, Forestone states Black Bamboo is the most popular in its range. The
+   rest are what shops and players reach for, not a measured ranking. */
+const REED_BRANDS = [
+  ['Cane', [
+    ['Vandoren', 'Traditional'],
+    ['D’Addario', 'Select Jazz'],
+    ['Ishimori Wood Stone', 'Wood Stone'],
+    ['Marca', 'Jazz'],
+    ['Boston Sax Shop', 'Black Label']
+  ]],
+  ['Synthetic', [
+    ['Légère', 'Signature'],
+    ['Fibracell', 'Premier'],
+    ['Vandoren', 'VK1'],
+    ['Harry Hartmann Fiberreed', 'Carbon'],
+    ['Forestone', 'Black Bamboo']
+  ]]
+];
+
 const REEDS = [
   ['2',   'soft — light response, easy on a beginner’s lip, goes soft quickly'],
   ['2½',  'medium-soft — the usual starting strength on a student mouthpiece'],
@@ -563,6 +596,9 @@ const REED_SIZE = {
 function renderReeds(){
   document.getElementById('reedList').innerHTML = REEDS.map(([n, d]) =>
     `<div class="reed"><b>${n}</b><span>${d}</span></div>`).join('');
+  document.getElementById('reedBrands').innerHTML = REED_BRANDS.map(([head, rows]) =>
+    `<div class="rbcol"><h4>${head}</h4>${rows.map(([brand, model]) =>
+      `<div class="rbrow"><b>${brand}</b><span>${model}</span></div>`).join('')}</div>`).join('');
   document.getElementById('reedSize').innerHTML =
     `<b>${sax().name}:</b> ${REED_SIZE[current]}<br>
      These numbers are a scale, not a measurement — a Vandoren 3 is not a Rico 3, so move one

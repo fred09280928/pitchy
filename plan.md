@@ -471,6 +471,13 @@ const FINGERING = {
 Step 1 drafts all 34 rows from a published chart, the user spot-checks a set of them, and the
 table is pasted into this section as the pinned reference. No row is written from memory here.
 
+**Reeds — the brand list** is content, not a spec: five cane and five synthetic lines, one model
+per brand, in `REED_BRANDS` in `instsax/index.html`. Two entries are the makers' own claims
+(Boston Sax Shop calls Black Label the original cut; Forestone states Black Bamboo is the most
+popular in its range); the rest are what shops and players reach for, not a measured ranking, and
+the heading says "what players buy" rather than "best". Strength numbers stay on their own scale —
+the section repeats that a Vandoren 3 is not a Rico 3.
+
 **Transposition — pinned golden table** (12 concert keys × 2 columns; the tests compare the
 page's `writtenKey()` output against this, not against a re-derivation). `fifths` is **signed**:
 negative is flats (D♭ = −5, A♭ = −4), positive is sharps; the printed notation is shown beside
