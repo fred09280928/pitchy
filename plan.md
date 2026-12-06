@@ -568,6 +568,19 @@ const FINGERING = {
 Step 1 drafts all 34 rows from a published chart, the user spot-checks a set of them, and the
 table is pasted into this section as the pinned reference. No row is written from memory here.
 
+**Sax Makers — ten houses, in order of founding**, as a plain `<ul class="makers">` inside the page's own
+card idiom (the `.facts` panel from InstPiano/InstString would import a second panel style for one block). 1846
+Adolphe Sax · 1875 Rampone & Cazzani · 1876 C. G. Conn · 1885 Selmer · 1887 Yamaha · 1893 King · 1893
+Yanagisawa · 1894 Buescher · 1905 Martin · 1925 Keilwerth.
+
+Dates are the ones the sources give, not the round ones: Selmer's firm is 1885 but its first saxophone is
+1921–22 and the Adolphe Sax workshops came in 1929; Yanagisawa is 1893 as a repair shop with the first
+saxophone in 1951; King is 1893 per the National Saxophone Museum while Conn-Selmer's own brand page says
+1894; Martin is 1905 for the company although the family was in Chicago from 1865; Rampone's first saxophone
+is 1875 on top of a much older flute business. Ordered and asserted by the **first four-digit year** in each
+item — a `[^0-9]*(\d{4})` pattern silently dropped Adolphe Sax because "21 March 1846" starts with a
+two-digit day.
+
 **Reeds — the brand list** is content, not a spec: five cane and five synthetic lines, one model
 per brand, in `REED_BRANDS` in `instsax/index.html`. Two entries are the makers' own claims
 (Boston Sax Shop calls Black Label the original cut; Forestone states Black Bamboo is the most
