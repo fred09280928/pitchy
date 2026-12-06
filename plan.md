@@ -295,6 +295,55 @@ its own staff in SVG and its keyboard in HTML, both driven by the same geometry.
 
 ---
 
+## InstString — string instruments (`inststring/`) — BUILT
+
+**Status:** built 2026-12-06. Home card **🎻 String Intro**, between Piano Intro and Sax Intro
+(menu grid switched from `auto-fit` to three fixed columns so the six cards stay 3 × 2 instead of
+5 + 1).
+
+One chart, four instruments, and one honest question: *where does this note sit, and on which
+string?* Violin (treble), viola (alto C), cello (bass), double bass (bass), stacked top to bottom,
+sharing a single horizontal axis.
+
+| Feature | Status |
+|---|---|
+| Four staves, one shared pitch axis — C4 is the same column on every staff | ✅ |
+| Clefs treble / alto / bass, seated from pixel-measured ink, verified to 0.05 space | ✅ |
+| Column per staff step (7 letters), so every note falls on a line or space | ✅ |
+| 102 notes: violin 27 · viola 24 · cello 27 · bass 24 | ✅ |
+| Ledger lines stacked in the note's own column outside the staff | ✅ |
+| One slur per string run, in the instrument's colour | ✅ |
+| String letter under each run's first note (G · D · A · E) | ✅ |
+| Faint vertical guide at every C, labelled C2–C7, to make the alignment visible | ✅ |
+| Click a note to hear it: two detuned saws + lowpass + peak, bow noise, late vibrato | ✅ |
+| Readout: name, instrument, string, steps below/above the staff, Hz, written MIDI | ✅ |
+| Double bass written E2–G5, sounding an octave lower (41 Hz at the low E) | ✅ |
+| Five prose panels — violin only, as asked: concertos, composers, players, competitions, makers | ✅ |
+
+**The alignment rule.** `x = GUT + (diatonic − dMin) × COLW`, where `diatonic = octave × 7 +
+letter`. Every staff uses the same `xOf()`, so alignment is a property of the code rather than of
+the layout: assert it by comparing the `cx` of C4 on all four staves (374 in the built page).
+
+**Clef seating.** SVG positions text by baseline, and the glyph's ink box is nowhere near the font
+box, so a canvas `measureText` route was tried first and was wrong by nearly a whole space — the
+canvas resolved a different fallback face than the SVG did. What works: measure the rendered page
+in pixels, per glyph, then store the anchor as a constant — treble 0.319 (spiral counter), alto
+0.326 (ink centre), bass 0.449 (the two dots), each in units of the font size above the baseline.
+Re-measured after the change: −0.04, −0.05 and −0.01 of a line space.
+
+**Double bass is transposing.** Its written range is E2–G5 and it *sounds* an octave lower, so the
+low open string is 41 Hz, not 21. Writing E1 as a bass note is the easy mistake: the notation sits
+an octave low and the audio lands below hearing. The readout says "sounding an octave lower"
+whenever the instrument has a shift.
+
+**Prose order is a claim.** Concertos, composers, players and makers are all in birth/composition
+order and say so; assert by parsing the first four-digit year out of every `<li>` and diffing
+against `sorted()`. Composers is filtered to output built around the violin, which keeps Corelli,
+Vivaldi, Locatelli, Viotti, Paganini, Vieuxtemps, Wieniawski, Sarasate, Ysaÿe and Kreisler in and
+Keeps Bach, Mozart and Beethoven out. Four names appear in both composers and players — Paganini,
+Sarasate, Ysaÿe, Kreisler were performers first — and the players lead says so rather than leaving
+the reader to spot the repeat.
+
 ## InstSax — instrument page (`instsax/`) — PLANNED
 
 **Status:** design frozen 2026-12-04, reviewed. The fingering table is drafted in step 1 and

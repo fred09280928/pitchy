@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String Intro</title>
+  <link rel="icon" href="../icons/icon-string-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="../icons/icon-string-512.png" sizes="512x512" type="image/png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-string.png">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --surface: #0f3460;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --accent: #4488ff;
+    --paper: #fbfaf5;
+    --ink: #2f2f38;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 14px 40px; }
+
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .back { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+    background: var(--surface); border: 1px solid rgba(255,255,255,.1); border-radius: 9px;
+    font-size: 1rem; color: var(--text-primary); flex: none; }
+  h1 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+  h1 small { display: block; font-size: .74rem; font-weight: 500; color: var(--text-secondary);
+    margin-top: 2px; }
+
+  /* ── readout ─────────────────────────────────────────────── */
+  .readout { display: flex; align-items: center; gap: 14px; background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius);
+    padding: 9px 14px; margin-bottom: 10px; min-height: 56px; }
+  .readout .note { font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--paper);
+    font-variant-numeric: tabular-nums; min-width: 86px; }
+  .readout .meta { font-size: .82rem; color: var(--text-secondary); line-height: 1.45; }
+  .readout .meta b { color: var(--text-primary); font-weight: 600; }
+  .readout .hint { margin-left: auto; font-size: .72rem; color: var(--text-secondary);
+    text-align: right; line-height: 1.45; }
+
+  /* ── chart ───────────────────────────────────────────────── */
+  .chart-scroll { overflow-x: auto; overflow-y: hidden; background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius);
+    padding: 8px 8px 9px; -webkit-overflow-scrolling: touch; }
+  /* keep the staves legible rather than shrinking four of them into a phone
+     width: below ~760 px the card scrolls sideways instead */
+  svg.chart { display: block; width: 100%; min-width: 760px; height: auto;
+    border-radius: 8px; background: var(--paper); }
+
+  .staff-line { stroke: #9a9a8b; stroke-width: 1; }
+  .ledger     { stroke: #b3b3a6; stroke-width: 1; }
+  .barline    { stroke: #c3c3b6; stroke-width: 1; }
+  .oct-guide  { stroke: #e4e2d6; stroke-width: 1; }
+  .oct-label  { font: 600 7.5px -apple-system, sans-serif; fill: #b8b5a6; }
+  .clef       { font-family: Georgia, 'Times New Roman', serif; fill: #5f5f56; }
+  .inst-label { font: 700 10px -apple-system, sans-serif; }
+  .string-lbl { font: 700 8.5px -apple-system, sans-serif; }
+  .note-name  { font: 600 8px -apple-system, sans-serif; fill: #7a7a6d; }
+  .note       { cursor: pointer; }
+  .note-fill  { fill: var(--ink); }
+  .note:hover .note-fill { fill: var(--accent); }
+  .note.on .note-fill { fill: var(--accent); }
+  .note.on .halo { opacity: 1; }
+  .halo       { opacity: 0; fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .slur       { fill: none; stroke-width: 1.15; opacity: .85; }
+
+  /* ── legend ──────────────────────────────────────────────── */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 2px 0;
+    font-size: .74rem; color: var(--text-secondary); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* ── prose ───────────────────────────────────────────────── */
+  .facts { margin-top: 20px; background: var(--card-bg); text-align: left;
+    border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius);
+    padding: 16px 20px 18px; }
+  .facts h2 { font-size: .98rem; font-weight: 700; margin: 0 0 12px; color: var(--text-primary); }
+  .facts .lead { font-size: .8rem; color: var(--text-secondary); margin: -4px 0 12px;
+    max-width: 860px; line-height: 1.55; }
+  .facts ul { margin: 0; padding-left: 20px; max-width: 900px; }
+  .facts li { font-size: .845rem; line-height: 1.62; color: var(--text-secondary);
+    margin-bottom: 9px; padding-left: 2px; }
+  .facts li:last-child { margin-bottom: 0; }
+  .facts li strong { color: var(--text-primary); font-weight: 600; }
+  .facts li em { color: var(--text-primary); font-style: normal; font-weight: 600; }
+
+  @media (max-width: 720px) {
+    body { overflow-x: hidden; }
+    .wrap { padding: 10px 8px 24px; }
+    h1 { font-size: .98rem; }
+    .readout { gap: 10px; padding: 8px 11px; min-height: 0; }
+    .readout .note { font-size: 1.45rem; min-width: 62px; }
+    .readout .meta { font-size: .76rem; }
+    .readout .hint { display: none; }
+    .chart-scroll { padding: 6px 6px 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../" title="Back to Pitchy">←</a>
+    <h1>InstString
+      <small>four bowed strings · one pitch axis · click any note to hear it</small>
+    </h1>
+  </div>
+
+  <div class="readout">
+    <div class="note" id="ro-note">—</div>
+    <div class="meta" id="ro-meta">Hover or tap a note to see its string and position.</div>
+    <div class="hint" id="ro-hint">Written pitch<br>double bass sounds an octave lower</div>
+  </div>
+
+  <div class="chart-scroll">
+    <svg class="chart" id="chart" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <section class="facts" id="concertos">
+    <h2>Famous Violin Concertos</h2>
+    <p class="lead">Chronological by composition — the twelve that a violinist will meet first, and keep playing.</p>
+    <ul>
+      <li><strong>Bach · Violin Concerto in E major, BWV 1042</strong> (c. 1717–23). Three movements of dance-like clarity, with a rondo finale that has never gone out of fashion.</li>
+      <li><strong>Mozart · Violin Concerto No. 5 in A major, K. 219</strong> (1775). Written at nineteen; the nickname “Turkish” comes from the sudden C-minor episode in the finale.</li>
+      <li><strong>Beethoven · Violin Concerto in D major</strong> (1806). Opens with five soft timpani taps, and gives the soloist almost no display — the whole work is long lines and quiet authority.</li>
+      <li><strong>Paganini · Violin Concerto No. 1 in D major</strong> (c. 1817). A showpiece built on harmonics, double stops and a march finale that Paganini kept as his own.</li>
+      <li><strong>Mendelssohn · Violin Concerto in E minor</strong> (1844). The soloist enters after seven bars, the movements run on without a break, and the whole concerto fits in one breath.</li>
+      <li><strong>Bruch · Violin Concerto No. 1 in G minor</strong> (1866). The most forgiving of the great concertos — a long prelude, a heavenly slow movement, and a finale in the manner of a folk dance.</li>
+      <li><strong>Tchaikovsky · Violin Concerto in D major</strong> (1878). Written in weeks while recovering from the disaster of his marriage; the first-movement cadenza and the mad finale are the reason it survives.</li>
+      <li><strong>Brahms · Violin Concerto in D major</strong> (1878). The hardest to bring off well: symphonic, four-square, and written with Joseph Joachim's advice on its double stops.</li>
+      <li><strong>Sibelius · Violin Concerto in D minor</strong> (1904, revised 1905). The cold, Finnish one — a first movement that starts on a single held note and builds from there.</li>
+      <li><strong>Elgar · Violin Concerto in B minor</strong> (1910). Long, autumnal and very English, with an inscription in Spanish that nobody has ever fully explained.</li>
+      <li><strong>Berg · Violin Concerto “To the memory of an angel”</strong> (1935). Twelve-tone music that quotes a Bach chorale; the dedication is to the eighteen-year-old daughter of Alma Mahler and Walter Gropius.</li>
+      <li><strong>Shostakovich · Violin Concerto No. 1 in A minor</strong> (1948). Suppressed until 1955: a dark passacaglia, a brutal scherzo, and one of the great waiting cadenzas.</li>
+    </ul>
+  </section>
+
+  <section class="facts" id="composers">
+    <h2>Famous Violin Composers</h2>
+    <p class="lead">Chronological by birth. Not the great composers who wrote <em>for</em> the violin — these are the ones whose whole output is built around it, usually because they played it themselves.</p>
+    <ul>
+      <li><strong>Arcangelo Corelli</strong> (1653–1713) — the founder of the school: sonatas and concerti grossi that taught Europe how to write for the instrument.</li>
+      <li><strong>Antonio Vivaldi</strong> (1678–1741) — some five hundred concertos, most of them his own instrument; <em>The Four Seasons</em> at the front.</li>
+      <li><strong>Pietro Locatelli</strong> (1695–1764) — <em>L'arte del violino</em>, whose caprices pushed technique further than anyone had asked for before.</li>
+      <li><strong>Giovanni Battista Viotti</strong> (1755–1824) — twenty-nine concertos, and the model the French school built its bow arm on.</li>
+      <li><strong>Niccolò Paganini</strong> (1782–1840) — the Twenty-Four Caprices, the concertos, and a legend that was mostly true.</li>
+      <li><strong>Henri Vieuxtemps</strong> (1820–1881) — seven concertos, of which the Fourth and Fifth are still in the repertoire.</li>
+      <li><strong>Henryk Wieniawski</strong> (1835–1880) — two concertos and two sets of études that every student meets.</li>
+      <li><strong>Pablo de Sarasate</strong> (1844–1908) — <em>Zigeunerweisen</em> and the Spanish dances: short, brilliant, and impossible to fake.</li>
+      <li><strong>Eugène Ysaÿe</strong> (1858–1931) — six sonatas for solo violin, each written for a different colleague and each a different world.</li>
+      <li><strong>Fritz Kreisler</strong> (1875–1962) — the short pieces and the hoaxes: he passed off his own works as long-lost eighteenth-century music until he admitted the joke.</li>
+    </ul>
+  </section>
+
+  <section class="facts" id="players">
+    <h2>Famous Violin Players</h2>
+    <p class="lead">Chronological by birth. Four of the names above belong here too — Paganini, Sarasate, Ysaÿe and Kreisler were performers first — so they appear in both lists rather than in neither.</p>
+    <ul>
+      <li><strong>Niccolò Paganini</strong> (1782–1840) — the first soloist to play a whole evening alone, and the reason every later virtuoso was measured against a myth.</li>
+      <li><strong>Joseph Joachim</strong> (1831–1907) — Brahms's friend and adviser, and the player who set the nineteenth-century standard for restraint.</li>
+      <li><strong>Pablo de Sarasate</strong> (1844–1908) — sweetness and perfect intonation; his own pieces are the best record of what he could do.</li>
+      <li><strong>Eugène Ysaÿe</strong> (1858–1931) — a sound and a vibrato nobody has quite copied, and a repertoire of Franck and Debussy written for him.</li>
+      <li><strong>Fritz Kreisler</strong> (1875–1962) — warmth, portamento and charm; the most recorded violinist of the acoustic era.</li>
+      <li><strong>Jascha Heifetz</strong> (1901–1987) — the benchmark for precision and control, and the standard every competition recording is still measured against.</li>
+      <li><strong>Nathan Milstein</strong> (1904–1992) — elegance over display; his Bach is still a reference.</li>
+      <li><strong>David Oistrakh</strong> (1908–1974) — the great Soviet violinist, and the dedicatee of both Shostakovich concertos.</li>
+      <li><strong>Yehudi Menuhin</strong> (1916–1999) — a prodigy who became a humanist, and whose early recordings are still astonishing.</li>
+      <li><strong>Isaac Stern</strong> (1920–2001) — the sound of the mid-century American concert hall, and the man who saved Carnegie Hall.</li>
+      <li><strong>Arthur Grumiaux</strong> (1921–1986) — Belgian poise: Bach, Mozart and a tone that never raised its voice.</li>
+      <li><strong>Itzhak Perlman</strong> (b. 1945) — the most widely loved violinist of the last fifty years, and a teacher of the next generation.</li>
+      <li><strong>Anne-Sophie Mutter</strong> (b. 1963) — Karajan's discovery, later the commissioner of new concertos by contemporary composers.</li>
+      <li><strong>Hilary Hahn</strong> (b. 1979) — Bach and new music in the same recital, and a technique that never seems to be working hard.</li>
+    </ul>
+  </section>
+
+  <section class="facts" id="competitions">
+    <h2>Famous Violin Competitions</h2>
+    <p class="lead">The prize lists are the fastest way to see who arrived when — and a competition is still the usual way a career starts.</p>
+    <ul>
+      <li><strong>International Henryk Wieniawski Violin Competition</strong> — Poznań, since 1935, every five years. The oldest violin competition still running; Ginette Neveu won the first edition at sixteen.</li>
+      <li><strong>Queen Elisabeth Competition</strong> — Brussels, since 1937, violin in every four-year cycle. The violin was the founding discipline, a year before the piano was added.</li>
+      <li><strong>Premio Paganini</strong> — Genoa, since 1954, now every three years. Held in Paganini's own city; the winner has traditionally played his violin, <em>Il Cannone</em>.</li>
+      <li><strong>International Tchaikovsky Competition</strong> — Moscow, since 1958, every four years. Its violin section shares the stage with piano, cello and voice.</li>
+      <li><strong>George Enescu International Competition</strong> — Bucharest, since 1958. Launched with Menuhin and Oistrakh on the first jury.</li>
+      <li><strong>International Jean Sibelius Violin Competition</strong> — Helsinki, since 1965, every five years. Founded for the composer's centenary, and the finalists all play his concerto.</li>
+      <li><strong>International Violin Competition of Indianapolis</strong> — since 1982, every four years. Founded by Josef Gingold; the gold medallist is lent the 1683 ex-Gingold Stradivari.</li>
+      <li><strong>Menuhin Competition</strong> — since 1983, in a different host city each time. For players under twenty-two, and the launchpad for Julia Fischer, Ray Chen and María Dueñas.</li>
+    </ul>
+  </section>
+
+  <section class="facts" id="makers">
+    <h2>Violin Makers</h2>
+    <p class="lead">Chronological by birth. The instrument has barely changed in four hundred years, so the old names are still the ones being copied.</p>
+    <ul>
+      <li><strong>Andrea Amati</strong> (c. 1505–1577), Cremona — the family that worked out the shape of the violin as we know it, a century before Stradivari.</li>
+      <li><strong>Antonio Stradivari</strong> (1644–1737), Cremona — the standard: roughly six hundred instruments survive, and the best of them set auction records.</li>
+      <li><strong>Matteo Goffriller</strong> (1659–1742), Venice — the great Venetian maker, and still the favoured name for cellos.</li>
+      <li><strong>Alessandro Gagliano</strong> (c. 1665–1732), Naples — founder of the Neapolitan school, whose instruments are warmer and cheaper than Cremonese work.</li>
+      <li><strong>Carlo Bergonzi</strong> (1683–1747), Cremona — Stradivari's neighbour and, by some accounts, his pupil; few instruments, highly prized.</li>
+      <li><strong>Giuseppe Guarneri “del Gesù”</strong> (1698–1744), Cremona — Paganini's <em>Il Cannone</em> is his, and his instruments are now valued alongside Stradivari's.</li>
+      <li><strong>Giovanni Battista Guadagnini</strong> (1711–1786), Turin, Milan and Parma — the most travelled of the great makers, and the most consistent after the big two.</li>
+      <li><strong>Nicolas Lupot</strong> (1758–1824), Paris — the “French Stradivari”, who established the Paris school on Cremonese models.</li>
+      <li><strong>Jean-Baptiste Vuillaume</strong> (1798–1875), Paris — the great copyist and dealer, and the maker of the octobass.</li>
+      <li><strong>Samuel Zygmuntowicz</strong> (b. 1959), Brooklyn — the most sought-after living maker; his instruments are played by soloists who could choose anything.</li>
+    </ul>
+  </section>
+
+</div>
+
+<script>
+/* ── pitch model ──────────────────────────────────────────────────────────
+   A column per staff step, not per semitone: the axis is the seven letters,
+   so every note lands on a line or space and C4 occupies one column on all
+   four staves. Sharps and flats are played at the same position, written
+   with an accidental.                                                    */
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const SEMI    = [0, 2, 4, 5, 7, 9, 11];
+const dOf    = name => Number(name.slice(-1)) * 7 + LETTERS.indexOf(name[0]);
+const octOf  = d => Math.floor(d / 7);
+const letOf  = d => LETTERS[d % 7];
+const nameOf = d => letOf(d) + octOf(d);
+const midiOf = d => (octOf(d) + 1) * 12 + SEMI[d % 7];
+const hz     = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* the reference line is the line the clef points at: treble G4 (2nd line up),
+   alto C4 (middle line), bass F3 (4th line up, between the dots). ref is the
+   BOTTOM line of that staff, which keeps every y a simple step count.       */
+const INSTR = [
+  { id: 'violin', name: 'Violin', clef: 'treble', glyph: '\u{1D11E}',
+    bottom: dOf('E4'), open: ['G3', 'D4', 'A4', 'E5'], hi: dOf('E7'),
+    colour: '#c4862a', cut: 4200, vib: 5.6, shift: 0 },
+  { id: 'viola', name: 'Viola', clef: 'alto', glyph: '\u{1D121}',
+    bottom: dOf('F3'), open: ['C3', 'G3', 'D4', 'A4'], hi: dOf('E6'),
+    colour: '#4f7f3a', cut: 3200, vib: 5.2, shift: 0 },
+  { id: 'cello', name: 'Cello', clef: 'bass', glyph: '\u{1D122}',
+    bottom: dOf('G2'), open: ['C2', 'G2', 'D3', 'A3'], hi: dOf('A5'),
+    colour: '#3a6aa8', cut: 2200, vib: 4.8, shift: 0 },
+  { id: 'bass', name: 'Double Bass', clef: 'bass', glyph: '\u{1D122}',
+    bottom: dOf('G2'), open: ['E2', 'A2', 'D3', 'G3'], hi: dOf('G5'),
+    colour: '#8a5fa8', cut: 1400, vib: 4.4, shift: -12 }
+];
+INSTR.forEach(i => { i.openD = i.open.map(dOf); });
+
+/* Clef sizes in staff spaces, and k = how far the clef's own line sits above the
+   text baseline, in units of the font size (SVG positions text by baseline).
+   Both were measured off the rendered page, not the font: the canvas route
+   resolved a different fallback face than the SVG did and put the treble clef
+   nearly a space high. Measured from pixels, in line spaces: treble −0.88,
+   alto +0.05, bass +0.02 (the last two are correct to a twentieth of a space).  */
+const CLEF = {
+  treble: { size: 9.5, k: 0.319 },   // ink ≈ 6.9 spaces tall; anchor = spiral counter
+  alto:   { size: 8.8, k: 0.326 },   // ink ≈ 6.0 spaces;      anchor = ink centre
+  bass:   { size: 8.5, k: 0.449 }    // ink ≈ 5.4 spaces;      anchor = the two dots
+};
+
+/* ── geometry ───────────────────────────────────────────────────────────── */
+const STEP   = 4.3;            // half a staff space, i.e. one diatonic step
+const SPACE  = STEP * 2;
+const COLW   = 19;
+const GUT    = 108;            // instrument names + clef
+const RIGHT  = 14;
+const TOPPAD = 26;             // room for slur arcs above the highest note
+const BOTPAD = 22;
+
+const dMin = Math.min(...INSTR.map(i => i.openD[0]));
+const dMax = Math.max(...INSTR.map(i => i.hi));
+const COLS = dMax - dMin + 1;
+const xOf  = d => GUT + (d - dMin) * COLW;
+const W    = GUT + COLS * COLW + RIGHT;
+
+const svg = document.getElementById('chart');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+};
+
+/* band heights come from each instrument's own range, so a cello's high
+   register does not waste space in the double bass's band                  */
+const BANDS = INSTR.map(i => {
+  const above = i.hi - i.bottom;          // steps above the bottom line
+  const below = i.bottom - i.openD[0];    // steps below the bottom line
+  return { above, below, h: (above + below) * STEP + TOPPAD + BOTPAD };
+});
+let cursor = 8;
+INSTR.forEach((i, n) => {
+  const b = BANDS[n];
+  i.bandTop = cursor;
+  i.yBottom = cursor + TOPPAD + b.above * STEP;   // y of the staff's bottom line
+  cursor += b.h + 16;                             // gap between staves
+});
+const H = cursor + 4;
+
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+svg.appendChild(el('rect', { x: 0, y: 0, width: W, height: H, fill: '#fbfaf5' }));
+
+const yOf = (i, d) => i.yBottom - (d - i.bottom) * STEP;
+
+/* ── strips: notes of one string, low to high ───────────────────────────── */
+INSTR.forEach(i => {
+  i.strips = i.openD.map((start, k) => {
+    const end = k < 3 ? i.openD[k + 1] - 1 : i.hi;
+    const notes = [];
+    for (let d = start; d <= end; d++) notes.push(d);
+    return { string: i.open[k], openD: start, notes };
+  });
+});
+
+/* ── draw the staves ────────────────────────────────────────────────────── */
+const gStaves = el('g');
+svg.appendChild(gStaves);
+
+/* A faint vertical wherever a C falls: C4 on the viola and C4 on the violin are
+   the same column, and this is what makes that visible at a glance.          */
+for (let d = dMin; d <= dMax; d++) {
+  if (letOf(d) !== 'C') continue;
+  gStaves.appendChild(el('line', {
+    x1: xOf(d), x2: xOf(d), y1: 8, y2: H - 6, class: 'oct-guide'
+  }));
+  const t = el('text', { x: xOf(d), y: 13, class: 'oct-label', 'text-anchor': 'middle' });
+  t.textContent = nameOf(d);
+  gStaves.appendChild(t);
+}
+INSTR.forEach(i => {
+  // five staff lines: bottom line up four steps
+  for (let n = 0; n < 5; n++) {
+    const y = i.yBottom - n * SPACE;
+    gStaves.appendChild(el('line', {
+      x1: GUT - 34, x2: W - RIGHT, y1: y, y2: y, class: 'staff-line'
+    }));
+  }
+  // the clef, seated from measured ink so it never floats
+  const c = CLEF[i.clef];
+  const size = c.size * SPACE;
+  const anchorY = i.clef === 'treble' ? i.yBottom - 2 * SPACE   // G4 line
+                : i.clef === 'alto'   ? i.yBottom - 2 * SPACE   // C4 middle line
+                :                       i.yBottom - 3 * SPACE;  // F3, between the dots
+  const t = el('text', { x: GUT - 36, y: anchorY + c.k * size, class: 'clef',
+                         'font-size': size });
+  t.textContent = i.glyph;
+  gStaves.appendChild(t);
+
+  // instrument name in the gutter, with its colour
+  const lbl = el('text', { x: 6, y: anchorY + 3, class: 'inst-label', fill: i.colour });
+  lbl.textContent = i.name === 'Double Bass' ? 'Bass' : i.name;
+  gStaves.appendChild(lbl);
+});
+
+/* ── ledger lines, notes, slurs ─────────────────────────────────────────── */
+const gNotes = el('g');
+svg.appendChild(gNotes);
+
+INSTR.forEach(i => {
+  const topLine = i.bottom + 4;  // diatonic step of the top staff line
+  i.strips.forEach(strip => {
+    const headY = d => yOf(i, d);
+    strip.notes.forEach(d => {
+      const x = xOf(d), y = headY(d);
+      // Ledger lines hang in the NOTE's own column — a note four steps above the
+      // staff needs three short lines stacked over it, all at this x.
+      if (d < i.bottom || d > topLine) {
+        const edge = d < i.bottom ? i.bottom : topLine;   // nearest staff line
+        const stepDir = d < i.bottom ? -1 : 1;
+        for (let k = edge + stepDir * 2; ; k += stepDir * 2) {
+          if (stepDir > 0 ? k > d : k < d) break;
+          gNotes.appendChild(el('line', {
+            x1: x - 9, x2: x + 9, y1: headY(k), y2: headY(k), class: 'ledger'
+          }));
+        }
+      }
+      // the notehead, hung on a <g> so hover/on states are one class
+      const g = el('g', { class: 'note', 'data-d': d, 'data-inst': i.id,
+                          'data-string': strip.string });
+      g.appendChild(el('circle', { cx: x, cy: y, r: 8.5, class: 'halo' }));
+      g.appendChild(el('ellipse', { cx: x, cy: y, rx: 4.5, ry: 3.4, class: 'note-fill' }));
+      g.appendChild(el('title')).textContent = nameOf(d) + ' · ' + i.name + ' · ' + strip.string + ' string';
+      gNotes.appendChild(g);
+    });
+
+    // one slur per string run, arced above the highest notehead
+    const first = strip.notes[0], last = strip.notes[strip.notes.length - 1];
+    const x1 = xOf(first), x2 = xOf(last);
+    const yMin = Math.min(headY(first), headY(last)) - 9;
+    const lift = Math.max(7, (x2 - x1) * 0.05);
+    const p = el('path', {
+      class: 'slur', stroke: i.colour,
+      d: `M ${x1} ${headY(first) - 5} Q ${(x1 + x2) / 2} ${yMin - lift} ${x2} ${headY(last) - 5}`
+    });
+    gNotes.appendChild(p);
+
+    // the open string name, under the first note of the run
+    const sl = el('text', { x: x1, y: headY(first) + 13.5, class: 'string-lbl',
+                            fill: i.colour, 'text-anchor': 'middle' });
+    sl.textContent = strip.string[0];          // the string's letter, G D A E
+    gNotes.appendChild(sl);
+  });
+});
+
+/* ── legend ─────────────────────────────────────────────────────────────── */
+document.getElementById('legend').innerHTML = INSTR.map(i =>
+  `<span><i style="background:${i.colour}"></i>${i.name} — ${i.open.join(' · ')}</span>`).join('');
+
+/* ── sound: a bowed string, not a beep ───────────────────────────────────
+   Two detuned saws through a lowpass for the string body, a filtered noise
+   burst for the bow's bite, a slow attack so nothing clicks, and a vibrato
+   that arrives a moment late — the way a player's hand finds the note.     */
+let ctx = null;
+function audio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  return ctx;
+}
+function unlock() {
+  const c = audio();
+  if (c.state === 'suspended') c.resume();
+  const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(), g = c.createGain();
+  s.buffer = b; g.gain.value = 0; s.connect(g); g.connect(c.destination); s.start(c.currentTime + 0.01);
+}
+let now = null;             // the sounding voice, so a new click silences the old one
+function playNote(inst, d) {
+  const c = audio();
+  const t = c.currentTime + 0.02;
+  stop();
+  const f = hz(midiOf(d) + inst.shift);
+  const dur = 2.4;
+
+  const out = c.createGain(); out.gain.value = 0;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.value = inst.cut; lp.Q.value = 0.9;
+  const body = c.createBiquadFilter(); body.type = 'peaking';
+  body.frequency.value = Math.min(1600, f * 3); body.Q.value = 1.1; body.gain.value = 5;
+
+  const o1 = c.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+  const o2 = c.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f * 1.0035;
+  const g2 = c.createGain(); g2.gain.value = 0.55;
+  o1.connect(lp); o2.connect(g2); g2.connect(lp);
+  lp.connect(body); body.connect(out); out.connect(c.destination);
+
+  // vibrato, fading in after the bow has caught
+  const lfo = c.createOscillator(); lfo.frequency.value = inst.vib;
+  const lg = c.createGain();
+  lg.gain.setValueAtTime(0, t);
+  lg.gain.linearRampToValueAtTime(f * 0.0055, t + 0.55);
+  lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+
+  // bow noise: a short band of hiss at the onset
+  const nb = c.createBuffer(1, Math.floor(c.sampleRate * 0.35), c.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let k = 0; k < nd.length; k++) nd[k] = (Math.random() * 2 - 1) * (1 - k / nd.length) ** 2;
+  const ns = c.createBufferSource(); ns.buffer = nb;
+  const nf = c.createBiquadFilter(); nf.type = 'bandpass';
+  nf.frequency.value = Math.min(6000, f * 4); nf.Q.value = 1.4;
+  const ng = c.createGain(); ng.gain.value = 0.5;
+  ns.connect(nf); nf.connect(ng); ng.connect(out);
+
+  // envelope
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(0.20, t + 0.085);
+  out.gain.linearRampToValueAtTime(0.155, t + 0.35);
+  out.gain.setValueAtTime(0.155, t + dur - 0.45);
+  out.gain.linearRampToValueAtTime(0, t + dur);
+
+  [o1, o2, lfo].forEach(o => { o.start(t); o.stop(t + dur + 0.05); });
+  ns.start(t);
+  now = { nodes: [o1, o2, lfo, ns], gain: out };
+}
+function stop() {
+  if (!now) return;
+  const c = audio(), t = c.currentTime;
+  try {
+    now.gain.gain.cancelScheduledValues(t);
+    now.gain.gain.setTargetAtTime(0, t, 0.05);
+    now.nodes.forEach(n => { try { n.stop(t + 0.25); } catch (e) {} });
+  } catch (e) {}
+  now = null;
+}
+
+/* ── interaction ────────────────────────────────────────────────────────── */
+const roNote = document.getElementById('ro-note');
+const roMeta = document.getElementById('ro-meta');
+let lit = null;
+
+function show(inst, d, strip, play) {
+  const name = nameOf(d);
+  const m = midiOf(d) + inst.shift;
+  roNote.textContent = name;
+  roNote.style.color = inst.colour;
+  const pos = d - inst.bottom;
+  const where = pos === 0 ? 'on the bottom line'
+    : pos > 0 ? `${pos} step${pos === 1 ? '' : 's'} above the bottom line`
+    : `${-pos} step${pos === -1 ? '' : 's'} below the bottom line`;
+  roMeta.innerHTML = `<b>${inst.name}</b> · ${strip[0]} string (open ${strip}) · ${where}` +
+    `<br>${Math.round(hz(m))} Hz${inst.shift ? ' (sounding an octave lower)' : ''}` +
+    ` · MIDI ${midiOf(d)} written`;
+  if (play) { unlock(); playNote(inst, d); }
+}
+
+svg.addEventListener('click', e => {
+  const g = e.target.closest('.note');
+  if (!g) return;
+  const inst = INSTR.find(i => i.id === g.dataset.inst);
+  const d = Number(g.dataset.d);
+  if (lit) lit.classList.remove('on');
+  lit = g; g.classList.add('on');
+  show(inst, d, g.dataset.string, true);
+});
+svg.addEventListener('mouseover', e => {
+  const g = e.target.closest('.note');
+  if (!g || g === lit) return;
+  const inst = INSTR.find(i => i.id === g.dataset.inst);
+  show(inst, Number(g.dataset.d), g.dataset.string, false);
+});
+</script>
+</body>
+</html>

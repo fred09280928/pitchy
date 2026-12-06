@@ -139,7 +139,7 @@ button {
 .home-wrap { max-width: 720px; margin: 0 auto; }
 .home-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, 128px);
+  grid-template-columns: repeat(3, 128px);   /* 3 across: stable as pages are added */
   gap: 14px;
   justify-content: center;
   margin-top: var(--space-lg);
@@ -175,6 +175,9 @@ button {
 .home-card.violet { background: var(--note-a); color: #fff; }
 /* sax card: warm brass, distinct from the piano violet beside it */
 .home-card.amber { background: var(--note-d); color: #1a1a2e; }
+/* string card sits between the violet piano card and the amber sax card, so it
+   takes the teal the Key Signature page already uses for its enharmonic pairs */
+.home-card.teal { background: #2ec4b6; color: #10202a; }
 /* narrow screens: exactly two per row, so the block stays a tidy 2x2 */
 @media (max-width: 560px) {
   .home-grid { grid-template-columns: repeat(2, 128px); }
