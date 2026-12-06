@@ -221,6 +221,8 @@ can be found by eye.
 | Fluid layout: whole range visible ≥ ~830 px, scroll below that | ✅ |
 | "Facts About Piano" notes below the keyboard (9 bullets, left-aligned) | ✅ |
 | "Famous Piano Concertos" — 12 works, one sentence each (composer · work · year) | ✅ |
+| "Famous Piano Composers" — 12, chronological by birth, solo-piano output only | ✅ |
+| "Famous Piano Players" — 17, chronological by birth | ✅ |
 | "Famous Piano Competitions" — 10 competitions with city, founding year and cycle | ✅ |
 | "Piano Makers" — 10 houses with country, founding year and what each is known for | ✅ |
 | Piano-stretch tuning: A0 −27¢ … C4 0 … C8 +42¢, readout shows both numbers | ✅ |
@@ -235,6 +237,18 @@ headings say "famous" rather than "best" for that reason. Queen Elisabeth needed
 competition is from 1937 but the piano category from 1938, and the piano only returns **every four
 years** because the disciplines rotate — a bare "since 1937" reads as a piano competition a decade
 too early. Keep the superlative out of the copy and let the prizes name the pianists.
+
+**Order is the sorting key, so assert it.** The composers and players panels say "chronological
+by birth" in the lead, which makes the order a claim a reader can check: parse the first four-digit
+year out of every `<li>` and diff it against `sorted()`. Birth years, not death years — Clara
+Schumann (1819) belongs before Busoni (1866) even though she outlived him, and Arrau precedes
+Horowitz because he was born eight months earlier in the same year.
+
+**"Predominantly solo piano" is a filter, not a compliment.** Liszt, Rachmaninoff, Debussy and
+Bartók are the greatest piano composers and none of them belong in the composers panel — they
+wrote symphonies, operas and songs, so the instrument is one corner of their output rather than the
+whole of it. The lead says so explicitly, which is what keeps Skrjabin (three symphonies, but ten
+sonatas and hundreds of preludes) in and Liszt out.
 
 **Geometry:** pitch axis is diatonic — white key index = staff step. A0 = 0 … C8 = 51,
 line steps are odd numbers. 1 step = 8 units, staff line spacing = 16, and 26 units of
