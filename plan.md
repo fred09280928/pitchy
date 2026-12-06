@@ -319,7 +319,7 @@ sharing a single horizontal axis.
 | Readout: name, instrument, string, steps below/above the staff, Hz, written MIDI | ✅ |
 | Double bass written E2–G5, sounding an octave lower (41 Hz at the low E) | ✅ |
 | `8` under the bass clef, legend note, and written/sounding names in the readout | ✅ |
-| Seven prose panels, chronological and asserted: violin concertos, viola concertos, cello concertos, violin composers, players, competitions, makers | ✅ |
+| Eight prose panels, chronological and asserted: violin/viola/cello concertos, violin composers, violin players, cello players, competitions, makers | ✅ |
 
 **The alignment rule.** `x = GUT + (diatonic − dMin) × COLW`, where `diatonic = octave × 7 +
 letter`. Every staff uses the same `xOf()`, so alignment is a property of the code rather than of
