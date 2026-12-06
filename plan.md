@@ -33,7 +33,8 @@ Pitchy/
 ├── instpiano/            # Sub-page: 88 keys on the grand staff
 ├── instsax/              # Sub-page: saxophone reference
 │   └── img/              # four instrument photographs (CC BY-SA 4.0)
-├── icons/                # site icon: 🎷 rendered to 16/32/512 + apple-touch 180
+├── icons/                # one icon per page: 🎵 home · 🎼 keys · 🎹 piano · 🎷 sax
+│                         # each rendered to 16/32/512 + an apple-touch 180 tile
 └── js/
     ├── abcjs-basic-min.js   # v6.4.3 (ABC → SVG) — THE ONLY COPY, shared by every page
     ├── audio.js             # Module: playNote(), noteColorMap, notePersonality (legacy)
@@ -48,10 +49,16 @@ only: the site publishes as a GitHub *project* page under `/pitchy/`, so a root-
 three byte-identical copies had accumulated (home, `scale/`, `instsax/`) and the next version
 bump would have upgraded one and silently left two behind. The cost is that app folders are
 not standalone: they depend on the parent, which is correct because the repo publishes as a
-single site. Page-specific assets stay in their page folder (`instsax/img/`). The icon is site-wide and lives
-in `icons/` with `favicon.ico` at the root, linked explicitly from every page: a GitHub project
-page serves from `/pitchy/`, so the browser's automatic `/favicon.ico` probe looks above the site
-and finds nothing.
+single site. Page-specific assets stay in their page folder (`instsax/img/`). Icons live in `icons/` with
+`favicon.ico` at the root, linked explicitly from every page: a GitHub project page serves from
+`/pitchy/`, so the browser's automatic `/favicon.ico` probe looks above the site and finds nothing.
+
+**One icon per page, never one icon for the site.** A shared icon makes every tab identical, which
+is exactly what tab icons exist to prevent — a sax on the piano page is a bug the user will report.
+Name the files per page (`icon-piano-32.png`, `apple-touch-piano.png`) so the `<link>` says which
+page it belongs to. Two glyphs needed tinting: 🎼 and 🎵 are drawn in near-black and disappear on a
+dark tab bar, so they are recoloured (gold `#e8b64c` and the site's blue `#4488ff`) by writing the
+tint into the RGB channels and keeping the alpha, which reads on both light and dark tabs.
 
 ## Module Navigation
 
