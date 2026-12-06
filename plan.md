@@ -318,6 +318,7 @@ sharing a single horizontal axis.
 | Click a note to hear it: two detuned saws + lowpass + peak, bow noise, late vibrato | ✅ |
 | Readout: name, instrument, string, steps below/above the staff, Hz, written MIDI | ✅ |
 | Double bass written E2–G5, sounding an octave lower (41 Hz at the low E) | ✅ |
+| `8` under the bass clef, legend note, and written/sounding names in the readout | ✅ |
 | Five prose panels — violin only, as asked: concertos, composers, players, competitions, makers | ✅ |
 
 **The alignment rule.** `x = GUT + (diatonic − dMin) × COLW`, where `diatonic = octave × 7 +
@@ -333,8 +334,18 @@ Re-measured after the change: −0.04, −0.05 and −0.01 of a line space.
 
 **Double bass is transposing.** Its written range is E2–G5 and it *sounds* an octave lower, so the
 low open string is 41 Hz, not 21. Writing E1 as a bass note is the easy mistake: the notation sits
-an octave low and the audio lands below hearing. The readout says "sounding an octave lower"
-whenever the instrument has a shift.
+an octave low and the audio lands below hearing.
+
+On a written-pitch axis a transposing instrument reads *inverted*: the bass's written E2 sits two
+steps above the cello's written C2 while it sounds a fifth below it, so the lowest instrument
+looks like the highest. The user spotted exactly that. Fixed by marking, not by re-plotting —
+a small `8` under the bass clef (the standard transposing-staff sign), "(it sounds an octave
+lower than it reads)" in the legend, and a readout that names both pitches: "41 Hz · written
+**E2**, sounding **E1**". Re-plotting the bass an octave lower would make the axis descend
+correctly but would stop the staff showing what a bassist actually reads.
+
+Sounding name must shift by **7 diatonic steps** per octave, not 12 — `d` is a staff step, not a
+MIDI number. Shifting it by −12 lands on G0 for E2.
 
 **Prose order is a claim.** Concertos, composers, players and makers are all in birth/composition
 order and say so; assert by parsing the first four-digit year out of every `<li>` and diffing

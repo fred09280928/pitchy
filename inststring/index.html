@@ -59,6 +59,8 @@
   .barline    { stroke: #c3c3b6; stroke-width: 1; }
   .oct-guide  { stroke: #e4e2d6; stroke-width: 1; }
   .oct-label  { font: 600 7.5px -apple-system, sans-serif; fill: #b8b5a6; }
+  .octava     { font-family: Georgia, 'Times New Roman', serif; fill: #4a4a42; }
+  .legend em  { font-style: normal; opacity: .75; }
   .clef       { font-family: Georgia, 'Times New Roman', serif; fill: #5f5f56; }
   .inst-label { font: 700 10px -apple-system, sans-serif; }
   .string-lbl { font: 700 8.5px -apple-system, sans-serif; }
@@ -350,6 +352,17 @@ INSTR.forEach(i => {
   t.textContent = i.glyph;
   gStaves.appendChild(t);
 
+  // A small 8 under the clef where the instrument sounds an octave below what it
+  // reads. Without it the double bass looks like the highest of the four, because
+  // on paper it is: written E2 sits above the cello's C2 while sounding a fifth
+  // lower. This is the standard sign for a transposing staff.
+  if (i.shift) {
+    const o = el('text', { x: GUT - 18, y: anchorY + 5.85 * SPACE, class: 'octava',
+                           'text-anchor': 'middle', 'font-size': 2.9 * SPACE });
+    o.textContent = '8';
+    gStaves.appendChild(o);
+  }
+
   // instrument name in the gutter, with its colour
   const lbl = el('text', { x: 6, y: anchorY + 3, class: 'inst-label', fill: i.colour });
   lbl.textContent = i.name === 'Double Bass' ? 'Bass' : i.name;
@@ -408,7 +421,8 @@ INSTR.forEach(i => {
 
 /* ── legend ─────────────────────────────────────────────────────────────── */
 document.getElementById('legend').innerHTML = INSTR.map(i =>
-  `<span><i style="background:${i.colour}"></i>${i.name} — ${i.open.join(' · ')}</span>`).join('');
+  `<span><i style="background:${i.colour}"></i>${i.name} — ${i.open.join(' · ')}` +
+  `${i.shift ? ' <em>(it sounds an octave lower than it reads)</em>' : ''}</span>`).join('');
 
 /* ── sound: a bowed string, not a beep ───────────────────────────────────
    Two detuned saws through a lowpass for the string body, a filtered noise
@@ -499,7 +513,8 @@ function show(inst, d, strip, play) {
     : pos > 0 ? `${pos} step${pos === 1 ? '' : 's'} above the bottom line`
     : `${-pos} step${pos === -1 ? '' : 's'} below the bottom line`;
   roMeta.innerHTML = `<b>${inst.name}</b> · ${strip[0]} string (open ${strip}) · ${where}` +
-    `<br>${Math.round(hz(m))} Hz${inst.shift ? ' (sounding an octave lower)' : ''}` +
+    `<br>${Math.round(hz(m))} Hz` +
+    (inst.shift ? ` · written <b>${name}</b>, sounding <b>${nameOf(d + Math.round(inst.shift / 12 * 7))}</b>` : '') +
     ` · MIDI ${midiOf(d)} written`;
   if (play) { unlock(); playNote(inst, d); }
 }
