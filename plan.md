@@ -220,9 +220,21 @@ can be found by eye.
 | Colour state persisted in `localStorage` (`instpiano.paint.v1`) | ✅ |
 | Fluid layout: whole range visible ≥ ~830 px, scroll below that | ✅ |
 | "Facts About Piano" notes below the keyboard (9 bullets, left-aligned) | ✅ |
+| "Famous Piano Concertos" — 12 works, one sentence each (composer · work · year) | ✅ |
+| "Famous Piano Competitions" — 10 competitions with city, founding year and cycle | ✅ |
+| "Piano Makers" — 10 houses with country, founding year and what each is known for | ✅ |
 | Piano-stretch tuning: A0 −27¢ … C4 0 … C8 +42¢, readout shows both numbers | ✅ |
 | Struck-string voice: up to 10 inharmonic partials, decay shortening with pitch | ✅ |
 | Audio unlocks on the first tap (silent buffer), resume() awaited before scheduling | ✅ |
+
+**Prose sections below the keyboard** are plain `<section class="facts">` panels with a one-line
+lead, so a later edit is text only — no data array, no renderer. The dates and founder names are
+checkable facts (Chopin 1927/5 yr, Leeds 1963/3 yr, Rubinstein 1974/3 yr, Petrof 1864, Steingraeber
+1820 …); the *character* half of each line ("dark, singing, rich in bass") is judgement, and the
+headings say "famous" rather than "best" for that reason. Queen Elisabeth needed the most care: the
+competition is from 1937 but the piano category from 1938, and the piano only returns **every four
+years** because the disciplines rotate — a bare "since 1937" reads as a piano competition a decade
+too early. Keep the superlative out of the copy and let the prizes name the pianists.
 
 **Geometry:** pitch axis is diatonic — white key index = staff step. A0 = 0 … C8 = 51,
 line steps are odd numbers. 1 step = 8 units, staff line spacing = 16, and 26 units of
